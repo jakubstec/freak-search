@@ -292,6 +292,11 @@ fzf-style subsequence matcher, token search with IDF weighting.
 - **You're on Expo Go.** The native path needs a custom dev client.
 - **Your data lives on disk and doesn't fit in memory.** This is an in-memory index. Use SQLite
   FTS5, which is built for exactly that.
+- **The collection is rewritten faster than you can copy it.** v1 replaces the whole index
+  (`setDocuments`). Building the native blob is cheap; pushing every string across the JS→C++
+  bridge is not. If your store emits the entire list on every small change and you cannot
+  produce a diff, stay in JS — or wait for v2 `add`/`remove`, which still needs *you* to say
+  what changed.
 - **You need full-text search over documents** with stemming, stop words and BM25. Different
   problem. MiniSearch, Orama, or FTS5.
 - **You need CJK or Thai.** v1 normalises ASCII plus Latin-1 and Latin Extended-A. Scripts without
