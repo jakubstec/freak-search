@@ -71,3 +71,8 @@ coverage/
 
 # Benchmark raw output (summaries live in README, raw logs stay local)
 benchmarks/results/*.json
+
+# PoC harness
+poc/build/
+poc/data/
+poc/js/node_modules/
