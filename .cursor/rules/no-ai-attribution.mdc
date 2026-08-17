@@ -1,0 +1,48 @@
+---
+description: Commit hygiene - never attribute anything to an AI tool
+alwaysApply: true
+---
+
+# No AI attribution, anywhere
+
+Commits, PR descriptions, code comments, changelogs and docs must contain **no**
+trace of an AI tool. Treat this as a hard rule, not a style preference.
+
+Forbidden, without exception:
+
+- `Co-authored-by: Cursor <cursoragent@cursor.com>`, or any `Co-authored-by:`
+  naming an AI tool (Cursor, Claude, Copilot, Codex, ChatGPT, ...)
+- `Generated with ...`, `Written by ...`, robot-emoji sign-offs
+- Comments such as `// AI-generated`, `// added by assistant`, `// per agent`
+
+## Writing a clean message is not enough
+
+The trailer is appended *after* the commit command is issued. Verified: passing a
+clean message via `git commit -m` still produced `Co-authored-by: Cursor` in the
+resulting commit. So rewriting the message does not remove it.
+
+The mechanism that does work is the tracked `commit-msg` hook in `.githooks/`,
+which runs inside git once the message is assembled and strips the trailer
+whatever added it. It is enabled per clone (config is not tracked):
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Consequences to remember:
+
+- `git commit --no-verify` skips the hook, so the trailer comes back. Don't use it.
+- If a bad trailer is already pushed, leave history alone; just keep the next clean.
+
+Verify against real trailers, not the message text — grepping the whole body flags
+any commit that merely *mentions* the problem, including this rule's own commit:
+
+```bash
+git log -1 --format='%(trailers:only=true)' | rg -i 'cursor|claude|copilot' \
+  && echo 'TRAILER PRESENT' || echo 'clean'
+```
+
+## Authorship
+
+Commits are authored by `jakubstec <kub9stec@gmail.com>`. No co-authors unless a
+real human collaborated.

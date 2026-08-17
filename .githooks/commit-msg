@@ -1,0 +1,13 @@
+#!/bin/sh
+# Strips AI co-author trailers that editor tooling appends after the commit
+# command has already been issued, which is why rewriting the message by hand
+# does not get rid of them. Runs inside git, once the message is assembled.
+set -e
+
+msg_file="$1"
+
+perl -0pi -e '
+  s/^[ \t]*Co-authored-by:[ \t]*(?:Cursor|Claude|Copilot|Codex|ChatGPT|OpenAI|Anthropic|Devin|Windsurf|Gemini)\b.*\R?//gmi;
+  s/^[ \t]*(?:Generated|Co-authored)[ \t]+(?:with|by)[ \t]+(?:Cursor|Claude|Copilot|ChatGPT).*\R?//gmi;
+  s/\R{2,}\z/\n/;
+' "$msg_file"
