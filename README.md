@@ -138,17 +138,28 @@ Device, OS version and exact options will be listed here when the table is fille
 
 ## Demo
 
-A web demo is planned, built with React Native Web so the same code runs in a browser. Note
-up front that the native module can't run on the web — the demo will fall back to a JS
-implementation and exists to let you feel the interaction and compare ranking behaviour, not
-to demonstrate native performance. Real numbers need a real device.
+A web demo is planned, built with React Native Web so the same code runs in a browser. It runs
+on the web fallback below, so it exists to let you feel the interaction and compare ranking
+behaviour — not to demonstrate native performance. Real numbers need a real device.
+
+## Web
+
+The same API works on the web, where it delegates to `fuse.js` itself rather than to native code.
+`fuse.js` is an optional peer dependency, so native-only projects don't install it.
+
+Be clear about what that buys you: **on the web there is no speedup.** You get fuse.js's speed,
+on the main thread, because that's what it is. The point is that one codebase can ship to iOS,
+Android and web without branching on platform, and the results and ranking are identical
+everywhere. Native gets the parallel path; web is no worse off than if you'd used fuse.js directly.
 
 ## When not to use this
 
 - **You have a few hundred items.** `fuse.js` is fine. A native module is not worth a build
   step for a list that fits on a screen or two.
-- **You're on the web, or Expo Go.** This needs native code. On the web, `FuseWorker` is a
-  reasonable answer to the same problem.
+- **You're on Expo Go.** The native path needs a custom dev client. The web fallback works, but
+  it's fuse.js, so you may as well depend on fuse.js directly.
+- **You only ship web.** Use `fuse.js` and its `fuse.js/worker` build. This library would add a
+  layer and give you nothing.
 - **You need full-text search over documents, with stemming and BM25 across fields.** That's a
   different problem. Look at MiniSearch or Orama.
 - **You need CJK or Thai text.** The first version normalises ASCII plus Latin-1 and Latin
