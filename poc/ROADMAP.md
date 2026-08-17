@@ -14,9 +14,9 @@ spike and fuse spec still have to be done properly.
 Web adapter, `ready`/`isReady`, Bundle Mode, SIMD, Unicode beyond ASCII + Latin-1 folding,
 incremental `add`/`remove`, prefix matcher, WASM, fuse.js full parity, the 13-PR review process.
 
-Worklets stay **optional** in this track: the sample app may call the HybridObject from the JS
-thread for the first on-device table. That is enough to write "on-device, release". Off-JS-thread
-dispatch is v1 PR 2; do not block CV numbers on it.
+Worklets stay **out of P7** so the first native build has one moving part. They are **in P9**
+right after on-device latency works — that is the CV line about concurrency and the JS thread,
+not an optional v1 luxury.
 
 Nitro + a one-screen example app are **in** this track (P7–P8). They are not free — that is
 most of v1 PR 1 — but they are what makes an on-device % claim legal.
@@ -132,28 +132,45 @@ rows stay in `RESULTS.md` labeled as desktop.
 
 `package.json`, `nitro.json` (C++ on both platforms), `nitrogen`, the HybridObject wrapping
 the same `src/` (setDocuments, search, thread count). Trivial `example/` that builds on
-**one** platform first (iOS if that is what is in your hands). No worklets, no `useSearch`,
-no web, no published API polish.
+**one** platform first (iOS if that is what is in your hands). Sync calls from JS for now —
+no `useSearch` hook polish, no web, no published API surface.
 
-This is v1 PR 1 done sloppily on purpose. The failure mode is the toolchain, not the matcher.
-Budget a day; the first native build is where "no biggie" usually dies.
+This is v1 PR 1 done sloppily on purpose. The failure mode is usually the toolchain, not the
+matcher.
 
 Done when: example launches on a simulator *and* a real device; JS can `setDocuments` +
 `search` and get ids back.
 
-### P8 — On-device bench screen (half day once P7 works)
+### P8 — On-device latency bench (half day once P7 works)
 
 Same corpus recipe and queries as P1. Three engines in the **same app, release build**:
 
 - JS `filter` + `includes` (Hermes, JS thread)
 - fuse.js 7.5 (Hermes, JS thread)
-- our HybridObject (C++ pool)
+- our HybridObject called **synchronously from JS** (C++ pool still runs off-thread internally)
 
-Screen: pick N, run, show p50/p95, ingest, thread sweep. Copy those rows into `RESULTS.md`
-with **device model, OS, release**. Simulator numbers do not count.
+Screen: pick N, run, show p50/p95, ingest, thread sweep. Copy rows into `RESULTS.md` with
+**device model, OS, release**. Simulator numbers do not count.
 
-Done when: the on-device section of `RESULTS.md` is filled. **That** is the CV % line.
-Then stop this branch; v1 PRs teach the parts we skipped (worklets, spec, web).
+Done when: the on-device **latency** section of `RESULTS.md` is filled. That is the CV % line
+vs fuse.js / includes.
+
+### P9 — Worklet dispatch + JS thread occupancy (same day or next, after P8)
+
+This is v1 PR 2 compressed: `createWorkletRuntime` once, pass the HybridObject in, call
+`search` from the worker. Verify Legacy Eval Mode first (no metro patches — decision 14). If
+HybridObject boxing fails, stop and fix; that is exactly why this step exists.
+
+Bench screen adds two columns:
+
+- **Native via worklet** — same queries, same N; query latency should match P8 (the work is
+  in C++ either way).
+- **JS thread time blocked** during a burst of keystrokes (e.g. 20 queries back-to-back):
+  fuse.js vs includes vs our sync path vs our worklet path. This is the metric fuse cannot
+  match on RN. Report p50/p95 of *main-thread* occupancy, not just wall-clock search time.
+
+Done when: `RESULTS.md` has a row showing our worklet path keeps the JS thread near idle while
+fuse.js does not. **Then** stop this branch; v1 PRs add spec, web, and polish.
 
 ## Pass / fail for "does the project make sense"
 
@@ -172,14 +189,12 @@ README already says so.
 
 ## CV lines this track is allowed to support
 
-- After P6: desktop C++ vs Node fuse.js / includes. Machine + compiler required. Not on-device.
-- After P8: **on-device, release**, vs fuse.js and `includes` in the same app. Device model
-  required. This is the % / native-device line. Still do not say "off the JS thread" unless
-  we actually dispatched from a worklet (we will not, in this track).
-- Do not mix the two tables. A desktop 10× is not an iPhone 10×.
+- After P8: on-device **latency**, release, vs fuse.js and `includes`. Device model required.
+- After P9: on-device **JS thread occupancy** during search — the line that separates "fast
+  matcher" from "typing does not stutter". May cite worklet dispatch and Worker Runtime.
+  Do not mix desktop and device tables.
 
 ## Review on this branch
 
-No PR split. Commit when a step's tests are green. After P4, P6 and P8, stop and read the
-diff as if it were someone else's: correctness of the cursor, lifetime of the snapshot,
-whether the bench measures the query or the print. Do not "review" by adding features.
+No PR split. Commit when a step's tests are green. After P4, P6, P8 and P9, stop and read the
+diff as if it were someone else's.
