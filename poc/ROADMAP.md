@@ -135,11 +135,19 @@ the same `src/` (setDocuments, search, thread count). Trivial `example/` that bu
 **one** platform first (iOS if that is what is in your hands). Sync calls from JS for now —
 no `useSearch` hook polish, no web, no published API surface.
 
+**Bundle Mode from the first example app commit:** `babel.config.js`, `metro.config.js`, and
+version-matched patches to `metro` and `metro-runtime` per the worklets docs. One config path;
+do not start on Legacy Eval and switch later.
+
+Bundle Mode does **not** make C++ search faster. It lets the worklet see the full JS bundle.
+Our hot path is one synchronous native call — latency wins come from the blob + thread pool.
+We still default to Bundle Mode so P9 does not redo metro setup.
+
 This is v1 PR 1 done sloppily on purpose. The failure mode is usually the toolchain, not the
 matcher.
 
 Done when: example launches on a simulator *and* a real device; JS can `setDocuments` +
-`search` and get ids back.
+`search` and get ids back; Bundle Mode config is already in place (worklet smoke test in P9).
 
 ### P8 — On-device latency bench (half day once P7 works)
 
