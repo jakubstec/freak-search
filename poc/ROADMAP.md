@@ -157,9 +157,13 @@ vs fuse.js / includes.
 
 ### P9 — Worklet dispatch + JS thread occupancy (same day or next, after P8)
 
-This is v1 PR 2 compressed: `createWorkletRuntime` once, pass the HybridObject in, call
-`search` from the worker. Verify Legacy Eval Mode first (no metro patches — decision 14). If
-HybridObject boxing fails, stop and fix; that is exactly why this step exists.
+Bundle Mode is already on from P7 — do not reconfigure metro here. `createWorkletRuntime`
+once, pass the HybridObject in (Nitro `registerCustomSerializable`), call `search` from the
+worker. The worklet body stays minimal: no imports beyond what Bundle Mode needs to reach
+the HybridObject handle.
+
+If HybridObject boxing fails across the runtime boundary, stop and fix; that is exactly why
+this step exists.
 
 Bench screen adds two columns:
 
