@@ -99,7 +99,8 @@ function ContactPicker({ contacts }) {
 - **Returns match ranges.** Highlight matched characters without re-running the match in JS.
 - **Weighted multi-field keys.** `['name', { name: 'email', weight: 0.5 }]`, nested paths included.
 - **Top-K with a real cutoff.** `limit` for the count, `maxScore` for dropping weak hits.
-- **Cancels superseded queries.** The common case when someone is typing.
+- **Cancels superseded queries.** The common case when someone is typing. Not unique to us —
+  SQLite has `sqlite3_interrupt()` and op-sqlite exposes it.
 - **Diacritic folding on by default.** `jose` finds `José`.
 - **One API across iOS, Android and web.** Native where it can be, fuse.js where it can't.
 
@@ -157,6 +158,13 @@ inclusive end — the same shape as fuse.js `RangeTuple`, so highlight code port
 Replaces the collection and rebuilds the index off the JS thread. Incremental `add` / `remove` are
 v2; this is named so they can arrive without a rename.
 
+### `index.ready` / `index.isReady`
+
+Present on every platform from v1, even though on native and on the fuse.js web path `ready` is
+already resolved and `isReady` is always `true`. The contract exists so a later web engine
+(a Worker we own, or WASM) can initialise without a breaking change. `search()` stays synchronous
+and never rejects; `useSearch` waits on `ready` internally.
+
 ## Benchmarks
 
 **Nothing measured yet.** This section exists so the methodology is committed to *before* any
@@ -169,12 +177,25 @@ numbers show up, which is the only way a benchmark table is worth reading.
   but takes 300 ms to build is not fast, and hiding build cost is how index-heavy approaches
   flatter themselves.
 - Reporting **JS thread occupancy**, because "doesn't block the JS thread" is the actual claim and
-  should be measured rather than asserted.
+  should be measured rather than asserted. Occupancy is compared against fuse.js *and* against
+  op-sqlite `executeAsync`, because the latter already leaves the JS thread.
 - Reporting **p50 / p95 / p99 per keystroke**, not just a mean. Search-as-you-type is felt at the
   tail; a good average with a bad p99 still stutters.
 - **Scaling 1 to N threads**, so the parallel speedup is visible instead of implied.
+- **Result-count sensitivity.** We return ids in a reused `ArrayBuffer`; FTS5 marshals rows. The
+  gap widens with result count, so a table fixed at `limit: 20` understates us and unlimited
+  overstates. Report both.
 - Same corpus, same queries, matched options for every library in the comparison.
+- FTS5 is measured in three configurations, because they are different tools: `unicode61` with a
+  prefix index, `trigram` for substring, and an FTS5 table in a `:memory:` database so disk is not
+  in the comparison. Use `executeAsync`. Report **index build time and database size** next to
+  query latency.
 - Benchmark code lives in the example app and is runnable by anyone who doubts the numbers.
+
+Do not benchmark things that cannot run in React Native (`fuse.js/worker`, FlexSearch workers,
+`rapid-fuzzy`), libraries that solve a different problem (`match-sorter` is a ranking ladder, not
+typo-tolerant fuzzy), or numbers measured in Node or a simulator. The Chrome figures in the
+details below are labelled as such and are not a mobile baseline.
 
 ### Charts planned
 
@@ -283,51 +304,71 @@ fzf-style subsequence matcher, token search with IDF weighting.
 An honest survey, because the field is not empty and pretending otherwise would be easy to
 disprove.
 
-**The gap this fills is narrow and worth stating precisely:** there is no *in-memory,
-typo-tolerant, off-the-JS-thread* matcher for React Native. Native search in RN does exist — it's
-SQLite FTS5 — but that's a different shape of tool.
+**The gap this fills is a conjunction, not a single missing adjective.** Native search that
+leaves the JS thread already exists — it is SQLite FTS5 behind op-sqlite's C++ thread pool.
+Nothing we have found does all of: **in-memory**, **typo-tolerant fuzzy**, **one query scanned
+across cores**, and **match ranges as integer offsets**. That is the claim. Anything broader is
+easy to disprove.
 
 ### SQLite FTS5 — the real incumbent
 
-Available in React Native through [op-sqlite](https://github.com/op-engineering/op-sqlite) (JSI,
-`fts5: true`) and [expo-sqlite](https://docs.expo.dev/versions/latest/sdk/sqlite/), where FTS3/4/5
-are **enabled by default**. It is genuinely native, genuinely fast, disk-backed and battle-tested.
-Prefer it when your data is already in SQLite, when it doesn't fit in memory, or when you need real
-full-text search with ranking over documents.
+Available in React Native through [op-sqlite](https://github.com/op-engineering/op-sqlite)
+(`fts5: true` is opt-in at build time; ~127k weekly downloads) and
+[expo-sqlite](https://docs.expo.dev/versions/latest/sdk/sqlite/), where FTS3/4/5 are **enabled
+by default**. It is genuinely native, genuinely maintained, and **already off the JS thread**:
+op-sqlite 18.1.1 ships `OPThreadPool` (`std::vector<std::thread>`, `queue_work`, results via
+`invokeAsync`). Prefer it when your data is already in SQLite, when it doesn't fit in memory, or
+when you need real full-text search with ranking over documents.
 
-It differs from this library in shape rather than quality: FTS5 does token and prefix matching
-(plus substring via the trigram tokenizer) and is **not typo-tolerant** without `spellfix1`; results
-come back as rows, so you pay to copy data across the bridge; and getting highlight positions means
-the `snippet()` / `offsets()` functions rather than character ranges over your own strings.
+The differences that remain, stated narrowly:
+
+- **No typo tolerance.** Prefix (`token*`) and substring (trigram tokenizer) only. `spellfix1` is
+  a loadable FTS4 companion, not in the amalgamation, and not shipped by any of the RN SQLite
+  packages. Trigram queries shorter than three characters match nothing.
+- **One query, one thread.** The pool gives a non-blocking UI and concurrency *between* queries.
+  It does not scan one corpus across performance cores.
+- **Rows come back, not ids.** You pay marshalling. `highlight()` / `snippet()` return a marked-up
+  string, not `[start, end]` offsets you can feed to `<Text>` spans.
+- **On disk by default.** An FTS5 table in `:memory:` is a fairer comparison and is in the
+  benchmark set for that reason.
+
+Cancellation on a new keystroke is not a differentiator either. op-sqlite exposes
+`db.interrupt()` (`sqlite3_interrupt()`, documented as safe to call from another thread).
 
 ### JavaScript libraries, all of which run in React Native
 
 This is worth clearing up, because it's a common misconception: **fuse.js is not browser-only.**
 The core is plain JS with zero dependencies, and it's the most-used search library in RN by a wide
-margin. Only the optional `fuse.js/worker` export is browser-only, because Web Workers are a browser
-API. So fuse.js in React Native works — just single-threaded, on the JS thread. That specific gap is
-what this library exists to close.
+margin. Only the optional `fuse.js/worker` export is browser-only, because Web Workers are a
+browser API. So fuse.js in React Native works — just single-threaded, on the JS thread. That is
+one of the gaps. It is not the only one; see FTS5 above.
 
 | Library | Weekly downloads | Matching | Match ranges | Notes |
 | --- | --- | --- | --- | --- |
 | [fuse.js](https://www.fusejs.io/) | ~10.9M | Bitap, typo-tolerant | Yes | The reasonable default. Our compatibility target. Optional Web Worker build, browser only. |
 | [fuzzysort](https://github.com/farzher/fuzzysort) | ~7.5M | Subsequence | Yes | Excellent on small-to-mid lists. |
 | [match-sorter](https://github.com/kentcdodds/match-sorter) | ~3.0M | Tiered exact → subsequence | No | Ranking-first. What Expensify's `filterArrayByMatch` is derived from. |
-| [MiniSearch](https://github.com/lucaong/minisearch) | ~1.9M | Inverted index, BM25 | Yes | Reach for it when you need real full-text. |
-| [FlexSearch](https://github.com/nextapps-de/flexsearch) | ~1.1M | Inverted index | Partial | Fast, many knobs. |
-| [Orama](https://github.com/oramasearch/orama) | ~1.1M | Inverted index, BM25, vector | Yes | Full engine, larger surface. |
+| [MiniSearch](https://github.com/lucaong/minisearch) | ~1.9M | Inverted index, BM25 | No | Offsets omitted on purpose to keep the index small. Highlighting re-finds terms in JS. |
+| [FlexSearch](https://github.com/nextapps-de/flexsearch) | ~1.1M | Inverted index | Markup | Fast, many knobs. Worker mode is browser/Node only. |
+| [Orama](https://github.com/oramasearch/orama) | ~1.1M | Inverted index, BM25, vector | Post-hoc | Full engine, larger surface. |
 | [uFuzzy](https://github.com/leeoniya/uFuzzy) | ~337k | Regex-based, ordered | Yes | Very fast for its size, and its README is the standard the rest of us should be held to. |
 | [microfuzz](https://github.com/Nozbe/microfuzz) | ~315k | Subsequence | Yes | Tiny, and ships React Native helpers. |
 
-None of them run off the JS thread in React Native, because none of them can — there is nowhere
-for them to go without native code or worklets.
+None of the JavaScript libraries above run off the JS thread in React Native. Native code can —
+and FTS5 already does. The JS-only gap is real; it is not the whole gap.
 
-### Native cores aimed elsewhere
+### Other native attempts
 
-[rapid-fuzzy](https://github.com/derodero24/rapid-fuzzy) (Rust via napi-rs) and
-[FlashFuzzy](https://github.com/RafaCalRob/FlashFuzzy) (Rust via WASM) share the "native core, data
-outside JS" idea, which is the architecture this library uses too. Both target Node and the browser
-rather than React Native.
+[react-native-fast-trie](https://github.com/zacharyfmarion/react-native-fast-trie) is a real
+C++/JSI module wrapping Tessil's HAT-trie. Prefix and exact only, synchronous so it runs on the
+JS thread, no scores, no ranges. Last published January 2024, ~24 weekly downloads. The only
+prior native search module we found; abandoned.
+
+[rapid-fuzzy](https://github.com/derodero24/rapid-fuzzy) is a Rust N-API addon for **Node ≥ 22**.
+No iOS or Android binary is published; its loader needs `fs` and `child_process`. It cannot run
+in React Native. [FlashFuzzy](https://github.com/RafaCalRob/FlashFuzzy) is Rust via WASM, aimed at
+the browser. Neither is an RN competitor. The closest architecture that actually ships on a phone
+is op-sqlite.
 
 ## The name
 
