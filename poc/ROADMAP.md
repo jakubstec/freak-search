@@ -11,10 +11,15 @@ spike and fuse spec still have to be done properly.
 
 ## What we skip on purpose
 
-Nitro, worklets, example app, iOS/Android, web adapter, `ready`/`isReady`, nitrogen, Bundle Mode,
-SIMD, Unicode beyond ASCII + Latin-1 folding, incremental `add`/`remove`, prefix matcher, WASM.
+Web adapter, `ready`/`isReady`, Bundle Mode, SIMD, Unicode beyond ASCII + Latin-1 folding,
+incremental `add`/`remove`, prefix matcher, WASM, fuse.js full parity, the 13-PR review process.
 
-Skipping those is the point. They are why v1 is 13 PRs.
+Worklets stay **optional** in this track: the sample app may call the HybridObject from the JS
+thread for the first on-device table. That is enough to write "on-device, release". Off-JS-thread
+dispatch is v1 PR 2; do not block CV numbers on it.
+
+Nitro + a one-screen example app are **in** this track (P7–P8). They are not free — that is
+most of v1 PR 1 — but they are what makes an on-device % claim legal.
 
 ## What we do not skip
 
@@ -27,17 +32,23 @@ Skipping those is the point. They are why v1 is 13 PRs.
 
 ## Shape
 
-Standalone C++ binary + a Node script. One corpus generator. One results file.
+Two stages, same C++ core:
+
+1. **Desktop** (P0–P6): standalone binary + Node baselines. Hours. Tells us if the algorithm wins.
+2. **On-device** (P7–P8): that core behind a minimal Nitro HybridObject, one example screen.
+   Days, not hours. Toolchain, `nitrogen`, iOS and/or Android, a release build on a phone.
+   This is the only stage whose numbers may say "on-device".
 
 ```
 poc/
   ROADMAP.md          this file
-  RESULTS.md          filled in when we have numbers (start empty)
-  CMakeLists.txt
-  src/                snapshot, normalize, exact, bitap, pool, bench main
-  tests/              snapshot + matcher tests, run as part of the binary or ctest
-  js/                 includes-baseline + fuse.js 7.5 on the same corpus
-  data/               generated corpus (gitignored if large)
+  RESULTS.md          desktop table, then an on-device section
+  CMakeLists.txt      desktop harness
+  src/                snapshot, normalize, exact, bitap, pool — shared with the module
+  tests/
+  js/                 Node includes + fuse.js 7.5
+  data/
+example/              one-screen RN app (P7+): type a query, run the bench, show ms
 ```
 
 Public API of the prototype is allowed to be ugly (`search(blob, query, threads)`). The *ideas*
@@ -113,7 +124,36 @@ Fill `RESULTS.md`: machine, compiler, flags (`-O3`, release), corpus recipe, que
 p50/p95, thread sweep, ingest. Four rows (1k/10k/40k/100k) × engines (`includes`, fuse.js,
 C++ exact, C++ Bitap) × thread counts.
 
-**Stop.** That is the PoC. No Nitro until someone looks at the table and still wants v1.
+**Gate, not a stop.** If the desktop table does not show a clear query win at 40k, do not
+spend P7–P8 yet — Nitro will not make a slow scan fast. If it does, continue. Those desktop
+rows stay in `RESULTS.md` labeled as desktop.
+
+### P7 — Nitro module, thinnest possible (about a day, often more)
+
+`package.json`, `nitro.json` (C++ on both platforms), `nitrogen`, the HybridObject wrapping
+the same `src/` (setDocuments, search, thread count). Trivial `example/` that builds on
+**one** platform first (iOS if that is what is in your hands). No worklets, no `useSearch`,
+no web, no published API polish.
+
+This is v1 PR 1 done sloppily on purpose. The failure mode is the toolchain, not the matcher.
+Budget a day; the first native build is where "no biggie" usually dies.
+
+Done when: example launches on a simulator *and* a real device; JS can `setDocuments` +
+`search` and get ids back.
+
+### P8 — On-device bench screen (half day once P7 works)
+
+Same corpus recipe and queries as P1. Three engines in the **same app, release build**:
+
+- JS `filter` + `includes` (Hermes, JS thread)
+- fuse.js 7.5 (Hermes, JS thread)
+- our HybridObject (C++ pool)
+
+Screen: pick N, run, show p50/p95, ingest, thread sweep. Copy those rows into `RESULTS.md`
+with **device model, OS, release**. Simulator numbers do not count.
+
+Done when: the on-device section of `RESULTS.md` is filled. **That** is the CV % line.
+Then stop this branch; v1 PRs teach the parts we skipped (worklets, spec, web).
 
 ## Pass / fail for "does the project make sense"
 
@@ -132,12 +172,14 @@ README already says so.
 
 ## CV lines this track is allowed to support
 
-After `RESULTS.md` is filled, XYZ may cite those figures **as a desktop C++ prototype vs
-Node fuse.js / includes**. It may not cite them as React Native, off-the-JS-thread, or
-on-device. The RN sentence waits for roadmap PR 10.
+- After P6: desktop C++ vs Node fuse.js / includes. Machine + compiler required. Not on-device.
+- After P8: **on-device, release**, vs fuse.js and `includes` in the same app. Device model
+  required. This is the % / native-device line. Still do not say "off the JS thread" unless
+  we actually dispatched from a worklet (we will not, in this track).
+- Do not mix the two tables. A desktop 10× is not an iPhone 10×.
 
 ## Review on this branch
 
-No PR split. Commit when a step's tests are green. After P4 and after P6, stop and read the
+No PR split. Commit when a step's tests are green. After P4, P6 and P8, stop and read the
 diff as if it were someone else's: correctness of the cursor, lifetime of the snapshot,
 whether the bench measures the query or the print. Do not "review" by adding features.
