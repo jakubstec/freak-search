@@ -210,3 +210,20 @@ README already says so.
 
 No PR split. Commit when a step's tests are green. After P4, P6, P8 and P9, stop and read the
 diff as if it were someone else's.
+
+## Learnings log — mandatory, not optional
+
+While implementing P0–P9, append to **`poc/LEARNINGS.md`** every time:
+
+- something takes >30 min to unblock,
+- an assumption from `backlog/decisions.md` or this roadmap turns out wrong,
+- a toolchain step is non-obvious (exact package versions, patch hunks, env vars),
+- a benchmark number would be misleading if copied to the README or CV,
+- you find a shortcut v1 should use or a trap v1 should avoid.
+
+One entry per incident, same day. Template is in that file.
+
+**Before starting v1 PR 1 on `main`:** read `poc/LEARNINGS.md` top to bottom and fold anything
+still true into `backlog/decisions.md`, `backlog/open-questions.md`, or the relevant PR scope
+in `backlog/roadmap.md`. Do not rediscover the same metro patch or ingest trap in a "proper"
+PR review cycle.
