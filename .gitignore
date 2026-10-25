@@ -1,6 +1,10 @@
 # Internal working notes — not published, not shared
 /backlog
 
+# Personal editor and git tooling
+/.cursor/
+/.githooks/
+
 # macOS
 .DS_Store
 
