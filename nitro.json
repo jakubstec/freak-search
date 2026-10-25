@@ -1,0 +1,20 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "cxxNamespace": ["frqsearch"],
+  "ios": {
+    "iosModuleName": "FrqSearch"
+  },
+  "android": {
+    "androidNamespace": ["frqsearch"],
+    "androidCxxLibName": "FrqSearch"
+  },
+  "autolinking": {
+    "FrqIndex": {
+      "all": {
+        "language": "c++",
+        "implementationClassName": "HybridFrqIndex"
+      }
+    }
+  },
+  "ignorePaths": ["**/node_modules", "example/**", "poc/**"]
+}

@@ -3,7 +3,7 @@
 This branch is not v1. It exists to answer two questions as fast as possible:
 
 1. Is a native parallel scan actually faster than what apps already do, by enough to care?
-2. Can that difference be written as exact figures on a CV (XYZ), with the methodology attached?
+2. Can that difference be written as exact figures, with the methodology attached?
 
 The v1 PR list in `backlog/roadmap.md` stays the learning / publish path. We come back to it
 after this branch has a results table. Do not "just merge PoC into main" — the scaffold, worklet
@@ -15,7 +15,7 @@ Web adapter, `ready`/`isReady`, Bundle Mode, SIMD, Unicode beyond ASCII + Latin-
 incremental `add`/`remove`, prefix matcher, WASM, fuse.js full parity, the 13-PR review process.
 
 Worklets stay **out of P7** so the first native build has one moving part. They are **in P9**
-right after on-device latency works — that is the CV line about concurrency and the JS thread,
+right after on-device latency works — that is the concurrency / JS-thread measurement,
 not an optional v1 luxury.
 
 Nitro + a one-screen example app are **in** this track (P7–P8). They are not free — that is
@@ -28,7 +28,7 @@ most of v1 PR 1 — but they are what makes an on-device % claim legal.
 - Build time next to query time.
 - Thread sweep 1 / 2 / 4 / (8 if the machine has them).
 - Labels on every number: machine, OS, compiler, what was measured. **Desktop is not React Native.**
-  A CV line that says "RN search 40× faster" from these numbers is a lie.
+  A README line that says "RN search 40× faster" from these numbers is a lie.
 
 ## Shape
 
@@ -74,8 +74,8 @@ Run two JS engines on that data, in Node, same machine:
 - **fuse.js 7.5** with options pinned to ours (`ignoreLocation: true`, `ignoreDiacritics: true`,
   `includeMatches: false` for the timing run, `threshold: 0.6`).
 
-Write the JS numbers into `RESULTS.md` immediately. Even before C++ exists, the CV can say
-"measured the default" — but the interesting line needs the C++ column.
+Write the JS numbers into `RESULTS.md` immediately. Even before C++ exists, the table can
+show the JS baseline — but the interesting line needs the C++ column.
 
 Done when: `RESULTS.md` has a JS-only table with device and options stated.
 
@@ -101,7 +101,7 @@ Persistent workers, atomic cursor, per-worker scratch, inline below a hardcoded 
 (tune later). Tests: same hits as 1-thread, snapshot swap mid-query does not crash, 1-thread
 path still exists.
 
-Done when: table has 1 / 2 / 4 threads at 40k and 100k. This is the concurrency CV line.
+Done when: table has 1 / 2 / 4 threads at 40k and 100k. This is the concurrency measurement.
 
 ### P5 — Bitap, good enough to face fuse.js (hours 6–10)
 
@@ -118,7 +118,7 @@ Done when: typo query column exists vs fuse.js, and tests lock the cases we clai
 ### P6 — Ingest timing + write-up (hour 10–11)
 
 Clock `setDocuments` separately from `search`. If ingest dominates, write that down — it is
-decision 28 as a number, and it belongs on the CV as judgment, not as a hide.
+decision 28 as a number, and it belongs in RESULTS as judgment, not as a hide.
 
 Fill `RESULTS.md`: machine, compiler, flags (`-O3`, release), corpus recipe, query list,
 p50/p95, thread sweep, ingest. Four rows (1k/10k/40k/100k) × engines (`includes`, fuse.js,
@@ -160,8 +160,8 @@ Same corpus recipe and queries as P1. Three engines in the **same app, release b
 Screen: pick N, run, show p50/p95, ingest, thread sweep. Copy rows into `RESULTS.md` with
 **device model, OS, release**. Simulator numbers do not count.
 
-Done when: the on-device **latency** section of `RESULTS.md` is filled. That is the CV % line
-vs fuse.js / includes.
+Done when: the on-device **latency** section of `RESULTS.md` is filled. That is the on-device
+% line vs fuse.js / includes.
 
 ### P9 — Worklet dispatch + JS thread occupancy (same day or next, after P8)
 
@@ -199,7 +199,7 @@ If query wins and ingest is acceptable for a "load once, type many times" app, v
 the 13 PRs. If only ingest is the story, we are in FTS5 / "don't copy" territory and the
 README already says so.
 
-## CV lines this track is allowed to support
+## Claims this track is allowed to support
 
 - After P8: on-device **latency**, release, vs fuse.js and `includes`. Device model required.
 - After P9: on-device **JS thread occupancy** during search — the line that separates "fast
@@ -218,7 +218,7 @@ While implementing P0–P9, append to **`poc/LEARNINGS.md`** every time:
 - something takes >30 min to unblock,
 - an assumption from `backlog/decisions.md` or this roadmap turns out wrong,
 - a toolchain step is non-obvious (exact package versions, patch hunks, env vars),
-- a benchmark number would be misleading if copied to the README or CV,
+- a benchmark number would be misleading if copied to the README,
 - you find a shortcut v1 should use or a trap v1 should avoid.
 
 One entry per incident, same day. Template is in that file.
