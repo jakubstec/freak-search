@@ -1,6 +1,6 @@
 <div align="center">
 
-# react-native-frq-search
+# react-native-freak-search
 
 **Native multithreaded search for React Native — off the JS thread, so typing never stutters.**
 
