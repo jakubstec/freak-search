@@ -12,10 +12,10 @@
 </div>
 
 > [!WARNING]
-> **Early development — nothing here works yet.** The architecture is designed and the research
-> is done, but there is no working code, no published package, and no measured benchmarks. Every
-> number below is a placeholder until it comes off a real device. The badges above will 404 until
-> the first release. Watch the repo if you want to know when that changes.
+> **This branch is a throwaway PoC, not v1.** It exists to measure native vs JS search and write
+> down what broke. Do not merge this as the library. Take lessons from `poc/LEARNINGS.md` and
+> numbers from `poc/RESULTS.md` into the real PR series. The C++ / Nitro / example code here is
+> scaffolding.
 
 ---
 

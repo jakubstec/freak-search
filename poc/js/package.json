@@ -1,0 +1,8 @@
+{
+  "name": "frq-poc-js",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "fuse.js": "7.5.0"
+  }
+}
