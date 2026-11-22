@@ -111,6 +111,14 @@ Expo Go is not supported — the native path needs a custom dev client.
 - The collection is rewritten faster than it can be copied across the JS → C++ bridge, and you cannot produce a diff. v1 rebuilds the whole index (`setDocuments`).
 - CJK or Thai. v1 normalises ASCII plus Latin-1 and Latin Extended-A.
 
+## Development
+
+Working on this repository requires CMake (`>= 3.25`), Node.js (`>= 20`), and Xcode (or Clang with C++20 and Address/Undefined/Thread sanitizers).
+
+```sh
+./scripts/check.sh
+```
+
 ## License
 
 MIT © Jakub Steć

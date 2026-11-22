@@ -1,0 +1,91 @@
+cmake_minimum_required(VERSION 3.25)
+
+project(freak_search_cpp VERSION 0.1.0 LANGUAGES CXX)
+
+option(FREAK_BUILD_TESTS "Build C++ unit tests" ${PROJECT_IS_TOP_LEVEL})
+option(FREAK_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" ${PROJECT_IS_TOP_LEVEL})
+set(FREAK_SANITIZE "none" CACHE STRING "Sanitizer mode: none, asan, tsan")
+set_property(CACHE FREAK_SANITIZE PROPERTY STRINGS none asan tsan)
+
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+add_library(freak_flags INTERFACE)
+target_compile_features(freak_flags INTERFACE cxx_std_20)
+
+if(MSVC)
+  target_compile_options(freak_flags INTERFACE /W4 $<$<BOOL:${FREAK_WARNINGS_AS_ERRORS}>:/WX>)
+else()
+  target_compile_options(freak_flags INTERFACE
+    -Wall
+    -Wextra
+    -Wpedantic
+    -Wconversion
+    -Wsign-conversion
+    $<$<BOOL:${FREAK_WARNINGS_AS_ERRORS}>:-Werror>
+  )
+endif()
+
+if(FREAK_SANITIZE STREQUAL "asan")
+  target_compile_options(freak_flags INTERFACE
+    -O1
+    -g
+    -fno-omit-frame-pointer
+    -fsanitize=address,undefined
+    -fno-sanitize-recover=all
+  )
+  target_link_options(freak_flags INTERFACE
+    -fsanitize=address,undefined
+    -fno-sanitize-recover=all
+  )
+elseif(FREAK_SANITIZE STREQUAL "tsan")
+  target_compile_options(freak_flags INTERFACE
+    -O1
+    -g
+    -fno-omit-frame-pointer
+    -fsanitize=thread
+    -fno-sanitize-recover=all
+  )
+  target_link_options(freak_flags INTERFACE
+    -fsanitize=thread
+    -fno-sanitize-recover=all
+  )
+elseif(NOT FREAK_SANITIZE STREQUAL "none")
+  message(FATAL_ERROR "Unsupported FREAK_SANITIZE='${FREAK_SANITIZE}'. Expected none, asan, or tsan.")
+endif()
+
+add_library(freak_core STATIC
+  src/version.cpp
+)
+target_include_directories(freak_core PUBLIC
+  "${CMAKE_CURRENT_SOURCE_DIR}/include"
+)
+set_target_properties(freak_core PROPERTIES CXX_EXTENSIONS OFF)
+target_link_libraries(freak_core PRIVATE freak_flags)
+
+if(FREAK_BUILD_TESTS)
+  enable_testing()
+
+  include(FetchContent)
+  FetchContent_Declare(
+    doctest
+    SYSTEM
+    EXCLUDE_FROM_ALL
+    URL https://github.com/doctest/doctest/archive/refs/tags/v2.5.3.tar.gz
+    URL_HASH SHA256=174ebc4e769928959614789c5b4e9c3d0a0f81a62bb608756b127bfebfb21331
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+  )
+  FetchContent_MakeAvailable(doctest)
+
+  add_executable(freak_tests
+    tests/test_main.cpp
+    tests/smoke_test.cpp
+  )
+  set_target_properties(freak_tests PROPERTIES CXX_EXTENSIONS OFF)
+  target_link_libraries(freak_tests PRIVATE
+    freak_core
+    freak_flags
+    doctest::doctest
+  )
+
+  add_test(NAME freak_tests COMMAND freak_tests)
+endif()
