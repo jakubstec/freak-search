@@ -46,21 +46,25 @@
   "buildPresets": [
     {
       "name": "debug-asan",
-      "configurePreset": "debug-asan"
+      "configurePreset": "debug-asan",
+      "configuration": "Debug"
     },
     {
       "name": "debug-tsan",
-      "configurePreset": "debug-tsan"
+      "configurePreset": "debug-tsan",
+      "configuration": "Debug"
     },
     {
       "name": "release",
-      "configurePreset": "release"
+      "configurePreset": "release",
+      "configuration": "Release"
     }
   ],
   "testPresets": [
     {
       "name": "debug-asan",
       "configurePreset": "debug-asan",
+      "configuration": "Debug",
       "output": {
         "outputOnFailure": true
       }
@@ -68,6 +72,7 @@
     {
       "name": "debug-tsan",
       "configurePreset": "debug-tsan",
+      "configuration": "Debug",
       "output": {
         "outputOnFailure": true
       }
@@ -75,6 +80,7 @@
     {
       "name": "release",
       "configurePreset": "release",
+      "configuration": "Release",
       "output": {
         "outputOnFailure": true
       }

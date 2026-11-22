@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.25)
+cmake_minimum_required(VERSION 3.22)
 
 project(freak_search_cpp VERSION 0.1.0 LANGUAGES CXX)
 
@@ -10,7 +10,6 @@ set_property(CACHE FREAK_SANITIZE PROPERTY STRINGS none asan tsan)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 add_library(freak_flags INTERFACE)
-target_compile_features(freak_flags INTERFACE cxx_std_20)
 
 if(MSVC)
   target_compile_options(freak_flags INTERFACE /W4 $<$<BOOL:${FREAK_WARNINGS_AS_ERRORS}>:/WX>)
@@ -59,22 +58,33 @@ add_library(freak_core STATIC
 target_include_directories(freak_core PUBLIC
   "${CMAKE_CURRENT_SOURCE_DIR}/include"
 )
-set_target_properties(freak_core PROPERTIES CXX_EXTENSIONS OFF)
+target_compile_features(freak_core PUBLIC cxx_std_20)
+set_target_properties(freak_core PROPERTIES
+  CXX_EXTENSIONS OFF
+  POSITION_INDEPENDENT_CODE ON
+)
 target_link_libraries(freak_core PRIVATE freak_flags)
 
 if(FREAK_BUILD_TESTS)
   enable_testing()
 
   include(FetchContent)
+  if(CMAKE_VERSION VERSION_GREATER_EQUAL "3.24")
+    cmake_policy(SET CMP0135 NEW)
+  endif()
   FetchContent_Declare(
     doctest
-    SYSTEM
-    EXCLUDE_FROM_ALL
     URL https://github.com/doctest/doctest/archive/refs/tags/v2.5.3.tar.gz
     URL_HASH SHA256=174ebc4e769928959614789c5b4e9c3d0a0f81a62bb608756b127bfebfb21331
-    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
   )
+  set(DOCTEST_NO_INSTALL ON CACHE BOOL "" FORCE)
+  set(DOCTEST_WITH_MAIN_IN_STATIC_LIB OFF CACHE BOOL "" FORCE)
   FetchContent_MakeAvailable(doctest)
+
+  get_target_property(_doctest_inc doctest INTERFACE_INCLUDE_DIRECTORIES)
+  set_target_properties(doctest PROPERTIES
+    INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "${_doctest_inc}"
+  )
 
   add_executable(freak_tests
     tests/test_main.cpp
