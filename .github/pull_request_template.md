@@ -10,11 +10,6 @@
 
 - 
 
-## Size
-
-- Hand-written lines (`git diff --stat main...`): 
-- Generated / scaffold / lockfile commits (if any): 
-
 ## How to Test
 
 <!-- Exact, reproducible commands and expected output -->
@@ -33,7 +28,6 @@
 
 ## Checklist
 
-- [ ] Scope matches the single change described above (`< 500` hand-written lines)
-- [ ] Generated or scaffolded files are isolated in dedicated commits and regenerate with an empty diff
+- [ ] Generated or scaffolded files (if any) are isolated in dedicated commits and regenerate with an empty diff
 - [ ] C++ targets pass `ASan + UBSan` (and `TSan` when touching threads or `Snapshot` lifetime)
 - [ ] Differential fixtures against `fuse.js` pass where applicable
