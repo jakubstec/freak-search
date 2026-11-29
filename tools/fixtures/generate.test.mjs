@@ -10,6 +10,7 @@ import {
   fuseNormalize,
   renderAllFixtures,
 } from './generate.mjs';
+import { TABLES_HEADER_PATH, renderNormalizeTablesHeader } from './generate-tables.mjs';
 
 test('pins exact fuse.js 7.5.0 without range prefix', () => {
   const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
@@ -79,4 +80,11 @@ test('covers single-chunk, match-range, and multi-chunk bitap slices cleanly', (
   assert.ok(cases.some((c) => c.options.minMatchCharLength === 2 && c.options.includeMatches));
   assert.ok(cases.some((c) => c.options.minMatchCharLength === 2 && !c.options.includeMatches));
   assert.ok(cases.some((c) => [...c.pattern].some((ch) => ch.codePointAt(0) > 0xffff)));
+});
+
+test('generates deterministic C++ folding tables matching committed header', () => {
+  const first = renderNormalizeTablesHeader();
+  const second = renderNormalizeTablesHeader();
+  assert.equal(first, second);
+  assert.equal(readFileSync(TABLES_HEADER_PATH, 'utf8'), first);
 });
