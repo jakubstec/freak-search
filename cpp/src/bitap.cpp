@@ -36,6 +36,8 @@ void convert_mask_to_indices(
 
 BitapSearcher::BitapSearcher(std::u16string pattern, BitapOptions options)
     : pattern_(std::move(pattern)), options_(options) {
+  // fuse accepts 0 and reports `[[0, -1]]` for an empty field, which `MatchRange` cannot hold.
+  options_.min_match_char_length = std::max(1u, options_.min_match_char_length);
   if (pattern_.empty() || pattern_.size() > kMaxPatternLen) return;
 
   for (std::size_t i = 0; i < pattern_.size(); ++i) {

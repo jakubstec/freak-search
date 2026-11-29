@@ -16,6 +16,7 @@ struct BitapOptions {
   std::uint32_t distance = 100;
   bool ignore_location = false;
   bool find_all_matches = false;
+  // Values below 1 are treated as 1.
   std::uint32_t min_match_char_length = 1;
   bool include_matches = false;
 };

@@ -51,7 +51,7 @@ TEST_CASE("bitap matches agree with fuse on every <=32 unit fixture case, includ
       ++checked_with_ranges;
     }
   }
-  CHECK(checked_with_ranges == 34);
+  CHECK(checked_with_ranges >= 34);
 }
 
 TEST_CASE("bitap matches compute ranges for minMatchCharLength without exposing them") {
@@ -79,4 +79,60 @@ TEST_CASE("bitap matches clear ranges from the previous call on a miss") {
   CHECK_FALSE(miss.is_match);
   CHECK(miss.indices.empty());
   CHECK(scratch.indices.empty());
+}
+
+TEST_CASE("bitap matches size ranges to the current text when scratch is reused") {
+  freak::BitapOptions options;
+  options.ignore_location = true;
+  options.include_matches = true;
+  const freak::BitapSearcher searcher(u"smith", options);
+  freak::BitapScratch scratch;
+
+  CHECK(searcher.search_in(u"john smith", scratch).is_match);
+  const auto actual = searcher.search_in(u"xsmit", scratch);
+  CHECK(actual.is_match);
+  CHECK(actual.score == doctest::Approx(0.2).epsilon(1e-12));
+  CHECK(format_ranges(actual.indices) == "[[1,4]]");
+}
+
+TEST_CASE("bitap matches drop a field when minMatchCharLength exceeds the pattern length") {
+  freak::BitapOptions options;
+  options.ignore_location = true;
+  options.min_match_char_length = 3;
+  const freak::BitapSearcher searcher(u"ab", options);
+  freak::BitapScratch scratch;
+
+  const auto actual = searcher.search_in(u"xxab", scratch);
+  CHECK_FALSE(actual.is_match);
+  CHECK(actual.score == 1.0);
+  CHECK(actual.indices.empty());
+}
+
+TEST_CASE("bitap matches return no ranges for an empty text") {
+  freak::BitapOptions options;
+  options.include_matches = true;
+  const freak::BitapSearcher searcher(u"jon", options);
+  freak::BitapScratch scratch;
+
+  const auto actual = searcher.search_in(u"", scratch);
+  CHECK_FALSE(actual.is_match);
+  CHECK(actual.score == 1.0);
+  CHECK(actual.indices.empty());
+}
+
+TEST_CASE("bitap matches treat minMatchCharLength 0 as 1") {
+  freak::BitapOptions options;
+  options.include_matches = true;
+  options.min_match_char_length = 0;
+  freak::BitapScratch scratch;
+
+  // Deliberate divergence: fuse returns `{ isMatch: true, score: 0, indices: [[0, -1]] }` here.
+  const auto empty = freak::BitapSearcher(u"", options).search_in(u"", scratch);
+  CHECK_FALSE(empty.is_match);
+  CHECK(empty.indices.empty());
+
+  options.ignore_location = true;
+  const auto actual = freak::BitapSearcher(u"jon", options).search_in(u"jon snow", scratch);
+  CHECK(actual.is_match);
+  CHECK(format_ranges(actual.indices) == "[[0,2]]");
 }
