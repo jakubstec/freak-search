@@ -28,7 +28,7 @@ TEST_CASE("bitap core matches fuse fixture cases for <=32 pattern units without 
 
     const auto normalize_options = normalize_from_fixture(entry.at("options"));
     const auto pattern = freak::normalize_utf8(entry.at("pattern").get<std::string>(), normalize_options);
-    if (pattern.empty() || pattern.size() > 32u) continue;
+    if (pattern.empty()) continue;
 
     const auto text = freak::normalize_utf8(entry.at("text").get<std::string>(), normalize_options);
     const auto bitap_options = options_from_fixture(entry.at("options"));

@@ -24,16 +24,17 @@ std::string format_ranges(std::span<const freak::MatchRange> ranges) {
 
 }  // namespace
 
-TEST_CASE("bitap matches agree with fuse on every <=32 unit fixture case, including ranges") {
+TEST_CASE("bitap matches agree with fuse on every fixture case, including ranges") {
   const auto root = freak_test::load_bitap_fixture();
 
   freak::BitapScratch scratch;
   int checked_with_ranges = 0;
+  int checked_multi_chunk = 0;
   for (const auto& entry : root.at("cases")) {
     const auto& options = entry.at("options");
     const auto normalize_options = freak_test::normalize_from_fixture(options);
     const auto pattern = freak::normalize_utf8(entry.at("pattern").get<std::string>(), normalize_options);
-    if (pattern.size() > 32u) continue;
+    if (pattern.size() > 32u) ++checked_multi_chunk;
 
     const auto text = freak::normalize_utf8(entry.at("text").get<std::string>(), normalize_options);
     const auto& expected = entry.at("expected");
@@ -52,6 +53,7 @@ TEST_CASE("bitap matches agree with fuse on every <=32 unit fixture case, includ
     }
   }
   CHECK(checked_with_ranges >= 34);
+  CHECK(checked_multi_chunk >= 25);
 }
 
 TEST_CASE("bitap matches compute ranges for minMatchCharLength without exposing them") {
