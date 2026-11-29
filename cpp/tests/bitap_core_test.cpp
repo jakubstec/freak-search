@@ -68,23 +68,35 @@ TEST_CASE("bitap core matches fuse fixture cases for <=32 pattern units without 
   }
 }
 
-TEST_CASE("bitap core keeps scratch capacity stable across repeated calls") {
-  const auto pattern = freak::normalize_utf8("john sm");
-  const auto text = freak::normalize_utf8("John Smith john sm");
-  const freak::BitapSearcher searcher(pattern);
-  REQUIRE(searcher.is_valid());
-
+TEST_CASE("bitap core narrows the scan window after a better match like fuse") {
+  freak::BitapOptions options;
+  options.location = 2;
+  options.distance = 10;
+  const freak::BitapSearcher searcher(u"a", options);
   freak::BitapScratch scratch;
-  scratch.bit_arr.reserve(128);
-  scratch.last_bit_arr.reserve(128);
-  const std::uint32_t* bit_ptr = scratch.bit_arr.data();
-  const std::uint32_t* last_ptr = scratch.last_bit_arr.data();
 
-  for (int i = 0; i < 5000; ++i) {
-    const auto res = searcher.search_in(text, scratch);
-    CHECK(res.is_match);
-  }
+  const auto actual = searcher.search_in(u"abba", scratch);
+  CHECK(actual.is_match);
+  CHECK(actual.score == doctest::Approx(0.2).epsilon(1e-12));
+}
 
-  CHECK(scratch.bit_arr.data() == bit_ptr);
-  CHECK(scratch.last_bit_arr.data() == last_ptr);
+TEST_CASE("bitap core clamps a location beyond int32 range to the text length") {
+  freak::BitapOptions options;
+  options.location = 3000000000u;
+  options.distance = 10;
+  const freak::BitapSearcher searcher(u"ab", options);
+  freak::BitapScratch scratch;
+
+  const auto actual = searcher.search_in(u"xxxxab", scratch);
+  CHECK(actual.is_match);
+  CHECK(actual.score == doctest::Approx(0.2).epsilon(1e-12));
+}
+
+TEST_CASE("bitap core defaults match fuse defaults") {
+  const freak::BitapSearcher searcher(u"ab");
+  freak::BitapScratch scratch;
+
+  const auto actual = searcher.search_in(std::u16string(200, u'x') + u"ab", scratch);
+  CHECK_FALSE(actual.is_match);
+  CHECK(actual.score == 1.0);
 }

@@ -13,7 +13,7 @@ struct BitapOptions {
   std::uint32_t location = 0;
   double threshold = 0.6;
   std::uint32_t distance = 100;
-  bool ignore_location = true;
+  bool ignore_location = false;
   bool find_all_matches = false;
 };
 

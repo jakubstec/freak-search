@@ -116,4 +116,15 @@ if(FREAK_BUILD_TESTS)
   )
 
   add_test(NAME freak_tests COMMAND freak_tests)
+
+  # Separate binary: it replaces global operator new to count allocations.
+  add_executable(freak_bitap_alloc_test tests/bitap_alloc_test.cpp)
+  set_target_properties(freak_bitap_alloc_test PROPERTIES CXX_EXTENSIONS OFF)
+  target_link_libraries(freak_bitap_alloc_test PRIVATE
+    freak_core
+    freak_flags
+    doctest::doctest
+  )
+
+  add_test(NAME bitap_alloc COMMAND freak_bitap_alloc_test)
 endif()

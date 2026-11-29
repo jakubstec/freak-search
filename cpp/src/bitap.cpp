@@ -2,11 +2,14 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace freak {
 namespace {
 
 constexpr std::size_t kMaxPatternLen = 32;
+// Keeps `pattern_len + text_len` and `finish + 2` within int32 range.
+constexpr std::size_t kMaxTextLen = static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max() / 2);
 
 }  // namespace
 
@@ -72,10 +75,12 @@ BitapResult BitapSearcher::search_in(std::u16string_view text, BitapScratch& scr
   BitapResult result{};
   if (!is_valid_) return result;
 
+  if (text.size() > kMaxTextLen) return result;
+
   const std::int32_t pattern_len = static_cast<std::int32_t>(pattern_.size());
   const std::int32_t text_len = static_cast<std::int32_t>(text.size());
   const std::int32_t expected_location =
-      std::clamp(static_cast<std::int32_t>(options_.location), 0, text_len);
+      static_cast<std::int32_t>(std::min(options_.location, static_cast<std::uint32_t>(text_len)));
   const std::uint32_t expected_location_u32 = static_cast<std::uint32_t>(expected_location);
 
   double current_threshold = options_.threshold;
@@ -113,7 +118,7 @@ BitapResult BitapSearcher::search_in(std::u16string_view text, BitapScratch& scr
     }
     bin_max = bin_mid;
 
-    const std::int32_t start = std::max(1, expected_location - bin_mid + 1);
+    std::int32_t start = std::max(1, expected_location - bin_mid + 1);
     const std::int32_t finish = options_.find_all_matches
                                     ? text_len
                                     : std::min(expected_location + bin_mid, text_len) + pattern_len;
@@ -149,6 +154,7 @@ BitapResult BitapSearcher::search_in(std::u16string_view text, BitapScratch& scr
           current_threshold = final_score;
           final_location = current_location;
           if (final_location <= expected_location) break;
+          start = std::max(1, 2 * expected_location - final_location);
         }
       }
     }
