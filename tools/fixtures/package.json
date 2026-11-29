@@ -3,8 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "generate": "node generate.mjs",
-    "check": "node generate.mjs --check",
+    "generate:fixtures": "node generate.mjs",
+    "generate:tables": "node generate-tables.mjs",
+    "generate": "node generate.mjs && node generate-tables.mjs",
+    "check": "node generate.mjs --check && node generate-tables.mjs --check",
     "test": "node --test"
   },
   "dependencies": {

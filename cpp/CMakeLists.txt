@@ -53,6 +53,7 @@ elseif(NOT FREAK_SANITIZE STREQUAL "none")
 endif()
 
 add_library(freak_core STATIC
+  src/normalize.cpp
   src/version.cpp
 )
 target_include_directories(freak_core PUBLIC
@@ -86,15 +87,30 @@ if(FREAK_BUILD_TESTS)
     INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "${_doctest_inc}"
   )
 
+  FetchContent_Declare(
+    nlohmann_json
+    URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz
+    URL_HASH SHA256=d6c65aca6b1ed68e7a182f4757257b107ae403032760ed6ef121c9d55e81757d
+  )
+  set(JSON_BuildTests OFF CACHE BOOL "" FORCE)
+  set(JSON_Install OFF CACHE BOOL "" FORCE)
+  set(JSON_SystemInclude ON CACHE BOOL "" FORCE)
+  FetchContent_MakeAvailable(nlohmann_json)
+
   add_executable(freak_tests
+    tests/normalize_test.cpp
     tests/test_main.cpp
     tests/smoke_test.cpp
   )
   set_target_properties(freak_tests PROPERTIES CXX_EXTENSIONS OFF)
+  target_compile_definitions(freak_tests PRIVATE
+    FREAK_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures"
+  )
   target_link_libraries(freak_tests PRIVATE
     freak_core
     freak_flags
     doctest::doctest
+    nlohmann_json::nlohmann_json
   )
 
   add_test(NAME freak_tests COMMAND freak_tests)
