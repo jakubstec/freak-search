@@ -1,0 +1,1321 @@
+{
+  "generator": "tools/fixtures/generate.mjs",
+  "fuseVersion": "7.5.0",
+  "defaultOptions": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+  "corpora": {
+    "empty_corpus": {"id":"empty_corpus","kind":"inline","keys":[{"name":"name","weight":1},{"name":"email","weight":0.5}],"documents":[]},
+    "single_key": {"id":"single_key","kind":"inline","keys":[{"name":"name","weight":1}],"documents":[{"id":"sk-1","name":"john"},{"id":"sk-2","name":"jon"},{"id":"sk-3","name":"jo"}]},
+    "mini": {"id":"mini","kind":"inline","keys":[{"name":"name","weight":1},{"name":"email","weight":0.5}],"documents":[{"id":"1","name":"John Smith","email":"john@x.com"},{"id":"2","name":"Jon Snow","email":"js@night.org"},{"id":"3","name":"Johannes Berg","email":"hannes@x.com"},{"id":"4","name":"José García","email":"jose@x.com"},{"id":"5","name":"Smith & Co","email":"office@smith.com"}]},
+    "ties": {"id":"ties","kind":"inline","keys":[{"name":"name","weight":1},{"name":"email","weight":0.5}],"documents":[{"id":"10","name":"John Doe","email":"u1@x.ir"},{"id":"9","name":"Jon Poe","email":"u2@x.ir"},{"id":"2","name":"John Doe","email":"u3@x.ir"},{"id":"3","name":"Zac Wu","email":"u4@x.ir"},{"id":"20","name":"John Doe","email":"u5@x.ir"},{"id":"1","name":"Jon Poe","email":"u6@x.ir"},{"id":"11","name":"Jon Poe","email":"u7@x.ir"},{"id":"100","name":"John Doe","email":"u8@x.ir"}]},
+    "strasse_muller": {"id":"strasse_muller","kind":"inline","keys":[{"name":"name","weight":1},{"name":"email","weight":0.5}],"documents":[{"id":"sm-1","name":"Straße Müller","email":"muller@berlin.de"},{"id":"sm-2","name":"José García","email":"garcia@madrid.es"},{"id":"sm-3","name":"Łukasz Żółć","email":"lukasz@krakow.pl"},{"id":"sm-4","name":"François Cœur","email":"coeur@lyon.fr"},{"id":"sm-5","name":"Search 🔍 icon","email":"find@icons.dev"},{"id":"sm-6","name":"Lock 🔒 icon","email":"lock@icons.dev"},{"id":"sm-7","name":"Empty Email","email":""},{"id":"sm-8","name":"   ","email":"blank-name@icons.dev"},{"id":"sm-9","name":"́","email":"combining-name@icons.dev"},{"id":"sm-10","name":"   ","email":"́"},{"id":"sm-11","name":"jo","email":"hn@x.com"},{"id":"sm-12","name":"hn@y.com","email":"zz@y.com"},{"id":"sm-13","name":"prefix_abcdefghijklmnopqrstuvwxyz0123456789abcd_suffix","email":"long@chunk.dev"},{"id":"sm-14","name":"José Straße","email":"net-equal@berlin.de"},{"id":"sm-15","name":"Alan ́ Kulp"},{"id":"sm-16","name":"Alan  Kulp"}]},
+    "three_keys": {"id":"three_keys","kind":"inline","keys":[{"name":"title","weight":2},{"name":"company","weight":1},{"name":"notes","weight":1}],"documents":[{"id":"tk-1","title":"Senior Engineer","company":"Acme","notes":"platform team"},{"id":"tk-2","title":"Platform Lead","company":"Acme","notes":"senior mentor"},{"id":"tk-3","title":"Product Designer","company":"Senior Studio","notes":"mobile ui"},{"id":"tk-4","title":"Senior Architect","company":"Senior Labs","notes":"senior advisor"},{"id":"tk-5","title":"Acme","company":"Orbit","notes":"ops"},{"id":"tk-6","title":"Acme","company":"Acme","notes":"ops"}]},
+    "contacts_2k": {"id":"contacts_2k","kind":"generated","keys":[{"name":"name","weight":1},{"name":"email","weight":0.5}],"generator":{"algorithm":"mulberry32","seed":42,"count":2000,"idTemplate":"{indexPlusOne}","nameTemplate":"{first.name} {last.name}","emailTemplate":"{first.slug}.{last.slug}{index}@example.com","first":[{"name":"John","slug":"john"},{"name":"Jane","slug":"jane"},{"name":"Michael","slug":"michael"},{"name":"Sarah","slug":"sarah"},{"name":"David","slug":"david"},{"name":"Emily","slug":"emily"},{"name":"Robert","slug":"robert"},{"name":"Lisa","slug":"lisa"},{"name":"William","slug":"william"},{"name":"Mary","slug":"mary"},{"name":"James","slug":"james"},{"name":"Patricia","slug":"patricia"},{"name":"Richard","slug":"richard"},{"name":"Jennifer","slug":"jennifer"},{"name":"Thomas","slug":"thomas"},{"name":"Linda","slug":"linda"},{"name":"Charles","slug":"charles"},{"name":"Barbara","slug":"barbara"},{"name":"Joseph","slug":"joseph"},{"name":"Elizabeth","slug":"elizabeth"},{"name":"José","slug":"jos"},{"name":"François","slug":"franois"},{"name":"Müller","slug":"mller"},{"name":"Łukasz","slug":"ukasz"}],"last":[{"name":"Smith","slug":"smith"},{"name":"Johnson","slug":"johnson"},{"name":"Williams","slug":"williams"},{"name":"Brown","slug":"brown"},{"name":"Jones","slug":"jones"},{"name":"Garcia","slug":"garcia"},{"name":"Miller","slug":"miller"},{"name":"Davis","slug":"davis"},{"name":"Rodriguez","slug":"rodriguez"},{"name":"Martinez","slug":"martinez"},{"name":"Hernandez","slug":"hernandez"},{"name":"Lopez","slug":"lopez"},{"name":"Gonzalez","slug":"gonzalez"},{"name":"Wilson","slug":"wilson"},{"name":"Anderson","slug":"anderson"},{"name":"Thomas","slug":"thomas"},{"name":"Taylor","slug":"taylor"},{"name":"Moore","slug":"moore"},{"name":"Jackson","slug":"jackson"},{"name":"Martin","slug":"martin"},{"name":"Lee","slug":"lee"},{"name":"Perez","slug":"perez"},{"name":"Thompson","slug":"thompson"},{"name":"White","slug":"white"}]},"sample":[{"index":0,"document":{"id":"1","name":"Thomas Hernandez","email":"thomas.hernandez0@example.com"}},{"index":1,"document":{"id":"2","name":"José Taylor","email":"jos.taylor1@example.com"}},{"index":2,"document":{"id":"3","name":"David Gonzalez","email":"david.gonzalez2@example.com"}},{"index":1997,"document":{"id":"1998","name":"Müller Martin","email":"mller.martin1997@example.com"}},{"index":1998,"document":{"id":"1999","name":"Richard Miller","email":"richard.miller1998@example.com"}},{"index":1999,"document":{"id":"2000","name":"Elizabeth Jackson","email":"elizabeth.jackson1999@example.com"}}]},
+    "contacts_40k": {"id":"contacts_40k","kind":"generated","keys":[{"name":"name","weight":1},{"name":"email","weight":0.5}],"generator":{"algorithm":"mulberry32","seed":42,"count":40000,"idTemplate":"{indexPlusOne}","nameTemplate":"{first.name} {last.name}","emailTemplate":"{first.slug}.{last.slug}{index}@example.com","first":[{"name":"John","slug":"john"},{"name":"Jane","slug":"jane"},{"name":"Michael","slug":"michael"},{"name":"Sarah","slug":"sarah"},{"name":"David","slug":"david"},{"name":"Emily","slug":"emily"},{"name":"Robert","slug":"robert"},{"name":"Lisa","slug":"lisa"},{"name":"William","slug":"william"},{"name":"Mary","slug":"mary"},{"name":"James","slug":"james"},{"name":"Patricia","slug":"patricia"},{"name":"Richard","slug":"richard"},{"name":"Jennifer","slug":"jennifer"},{"name":"Thomas","slug":"thomas"},{"name":"Linda","slug":"linda"},{"name":"Charles","slug":"charles"},{"name":"Barbara","slug":"barbara"},{"name":"Joseph","slug":"joseph"},{"name":"Elizabeth","slug":"elizabeth"},{"name":"José","slug":"jos"},{"name":"François","slug":"franois"},{"name":"Müller","slug":"mller"},{"name":"Łukasz","slug":"ukasz"}],"last":[{"name":"Smith","slug":"smith"},{"name":"Johnson","slug":"johnson"},{"name":"Williams","slug":"williams"},{"name":"Brown","slug":"brown"},{"name":"Jones","slug":"jones"},{"name":"Garcia","slug":"garcia"},{"name":"Miller","slug":"miller"},{"name":"Davis","slug":"davis"},{"name":"Rodriguez","slug":"rodriguez"},{"name":"Martinez","slug":"martinez"},{"name":"Hernandez","slug":"hernandez"},{"name":"Lopez","slug":"lopez"},{"name":"Gonzalez","slug":"gonzalez"},{"name":"Wilson","slug":"wilson"},{"name":"Anderson","slug":"anderson"},{"name":"Thomas","slug":"thomas"},{"name":"Taylor","slug":"taylor"},{"name":"Moore","slug":"moore"},{"name":"Jackson","slug":"jackson"},{"name":"Martin","slug":"martin"},{"name":"Lee","slug":"lee"},{"name":"Perez","slug":"perez"},{"name":"Thompson","slug":"thompson"},{"name":"White","slug":"white"}]},"sample":[{"index":0,"document":{"id":"1","name":"Thomas Hernandez","email":"thomas.hernandez0@example.com"}},{"index":1,"document":{"id":"2","name":"José Taylor","email":"jos.taylor1@example.com"}},{"index":2,"document":{"id":"3","name":"David Gonzalez","email":"david.gonzalez2@example.com"}},{"index":39997,"document":{"id":"39998","name":"Łukasz Rodriguez","email":"ukasz.rodriguez39997@example.com"}},{"index":39998,"document":{"id":"39999","name":"Barbara Thomas","email":"barbara.thomas39998@example.com"}},{"index":39999,"document":{"id":"40000","name":"David Moore","email":"david.moore39999@example.com"}}]}
+  },
+  "cases": [
+    {
+      "id": "mini_jhon",
+      "corpus": "mini",
+      "query": "jhon",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":1,"id":"2","score":0.41293883246786006,"matches":[{"key":"name","indices":[[0,2]]},{"key":"email","indices":[[0,0],[3,3]]}]},
+        {"position":0,"id":"1","score":0.5724943392986525,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":2,"id":"3","score":0.5724943392986525,"matches":[{"key":"name","indices":[[0,2],[4,5]]},{"key":"email","indices":[[0,0],[2,3]]}]},
+        {"position":3,"id":"4","score":0.5724943392986525,"matches":[{"key":"name","indices":[[0,1]]},{"key":"email","indices":[[0,1]]}]}
+      ]
+    },
+    {
+      "id": "mini_jose",
+      "corpus": "mini",
+      "query": "jose",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":3,"id":"4","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":0,"id":"1","score":0.5724943392986525,"matches":[{"key":"name","indices":[[0,1],[5,5]]},{"key":"email","indices":[[0,1]]}]},
+        {"position":1,"id":"2","score":0.5724943392986525,"matches":[{"key":"name","indices":[[0,1],[4,4]]},{"key":"email","indices":[[0,1]]}]},
+        {"position":2,"id":"3","score":0.7212976690280298,"matches":[{"key":"name","indices":[[0,1]]}]}
+      ]
+    },
+    {
+      "id": "mini_smith",
+      "corpus": "mini",
+      "query": "smith",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":4,"id":"5","score":0.007014552984199717,"matches":[{"key":"name","indices":[[0,4]]},{"key":"email","indices":[[7,11]]}]},
+        {"position":0,"id":"1","score":0.0385478357665772,"matches":[{"key":"name","indices":[[5,9]]}]},
+        {"position":1,"id":"2","score":0.8434326653017492,"matches":[{"key":"email","indices":[[1,1],[4,4],[6,7]]}]}
+      ]
+    },
+    {
+      "id": "mini_exact_field",
+      "corpus": "mini",
+      "query": "John Smith",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":0,"id":"1","score":3.531879758231785e-8,"matches":[{"key":"name","indices":[[0,9]]},{"key":"email","indices":[[0,3],[8,9]]}]},
+        {"position":4,"id":"5","score":0.6079396415915487,"matches":[{"key":"name","indices":[[0,5],[7,7],[9,9]]},{"key":"email","indices":[[3,3],[7,11],[14,15]]}]},
+        {"position":1,"id":"2","score":0.6083660154642502,"matches":[{"key":"name","indices":[[0,6]]},{"key":"email","indices":[[0,1],[3,4],[6,7],[9,9]]}]}
+      ]
+    },
+    {
+      "id": "mini_miss",
+      "corpus": "mini",
+      "query": "zzzznotfound",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": []
+    },
+    {
+      "id": "mini_jhon_limit_0",
+      "corpus": "mini",
+      "query": "jhon",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":0},
+      "expected": []
+    },
+    {
+      "id": "mini_jhon_limit_1",
+      "corpus": "mini",
+      "query": "jhon",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":1},
+      "expected": [
+        {"position":1,"id":"2","score":0.41293883246786006,"matches":[{"key":"name","indices":[[0,2]]},{"key":"email","indices":[[0,0],[3,3]]}]}
+      ]
+    },
+    {
+      "id": "mini_jhon_limit_2",
+      "corpus": "mini",
+      "query": "jhon",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":2},
+      "expected": [
+        {"position":1,"id":"2","score":0.41293883246786006,"matches":[{"key":"name","indices":[[0,2]]},{"key":"email","indices":[[0,0],[3,3]]}]},
+        {"position":0,"id":"1","score":0.5724943392986525,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]}
+      ]
+    },
+    {
+      "id": "mini_jhon_limit_5",
+      "corpus": "mini",
+      "query": "jhon",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":5},
+      "expected": [
+        {"position":1,"id":"2","score":0.41293883246786006,"matches":[{"key":"name","indices":[[0,2]]},{"key":"email","indices":[[0,0],[3,3]]}]},
+        {"position":0,"id":"1","score":0.5724943392986525,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":2,"id":"3","score":0.5724943392986525,"matches":[{"key":"name","indices":[[0,2],[4,5]]},{"key":"email","indices":[[0,0],[2,3]]}]},
+        {"position":3,"id":"4","score":0.5724943392986525,"matches":[{"key":"name","indices":[[0,1]]},{"key":"email","indices":[[0,1]]}]}
+      ]
+    },
+    {
+      "id": "mini_smith_max_score_0_1",
+      "corpus": "mini",
+      "query": "smith",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"maxScore":0.1},
+      "expected": [
+        {"position":4,"id":"5","score":0.007014552984199717,"matches":[{"key":"name","indices":[[0,4]]},{"key":"email","indices":[[7,11]]}]},
+        {"position":0,"id":"1","score":0.0385478357665772,"matches":[{"key":"name","indices":[[5,9]]}]}
+      ]
+    },
+    {
+      "id": "mini_smith_max_score_and_limit",
+      "corpus": "mini",
+      "query": "smith",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":1,"maxScore":0.1},
+      "expected": [
+        {"position":4,"id":"5","score":0.007014552984199717,"matches":[{"key":"name","indices":[[0,4]]},{"key":"email","indices":[[7,11]]}]}
+      ]
+    },
+    {
+      "id": "mini_exact_max_score_0",
+      "corpus": "mini",
+      "query": "John Smith",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"maxScore":0},
+      "expected": []
+    },
+    {
+      "id": "mini_exact_max_score_1e_6",
+      "corpus": "mini",
+      "query": "John Smith",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"maxScore":0.000001},
+      "expected": [
+        {"position":0,"id":"1","score":3.531879758231785e-8,"matches":[{"key":"name","indices":[[0,9]]},{"key":"email","indices":[[0,3],[8,9]]}]}
+      ]
+    },
+    {
+      "id": "mini_empty_no_limit",
+      "corpus": "mini",
+      "query": "",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":0,"id":"1"},
+        {"position":1,"id":"2"},
+        {"position":2,"id":"3"},
+        {"position":3,"id":"4"},
+        {"position":4,"id":"5"}
+      ]
+    },
+    {
+      "id": "mini_empty_limit_2",
+      "corpus": "mini",
+      "query": "",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":2},
+      "expected": [
+        {"position":0,"id":"1"},
+        {"position":1,"id":"2"}
+      ]
+    },
+    {
+      "id": "mini_empty_limit_0",
+      "corpus": "mini",
+      "query": "",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":0},
+      "expected": []
+    },
+    {
+      "id": "mini_empty_with_max_score",
+      "corpus": "mini",
+      "query": "",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":2,"maxScore":0.1},
+      "expected": [
+        {"position":0,"id":"1"},
+        {"position":1,"id":"2"}
+      ]
+    },
+    {
+      "id": "mini_whitespace_no_limit",
+      "corpus": "mini",
+      "query": "   \t\n",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":0,"id":"1"},
+        {"position":1,"id":"2"},
+        {"position":2,"id":"3"},
+        {"position":3,"id":"4"},
+        {"position":4,"id":"5"}
+      ]
+    },
+    {
+      "id": "mini_whitespace_limit_3",
+      "corpus": "mini",
+      "query": "   \t\n",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":3},
+      "expected": [
+        {"position":0,"id":"1"},
+        {"position":1,"id":"2"},
+        {"position":2,"id":"3"}
+      ]
+    },
+    {
+      "id": "mini_whitespace_with_max_score",
+      "corpus": "mini",
+      "query": "   \t\n",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":2,"maxScore":0},
+      "expected": [
+        {"position":0,"id":"1"},
+        {"position":1,"id":"2"}
+      ]
+    },
+    {
+      "id": "mini_unicode_whitespace_limit_2",
+      "corpus": "mini",
+      "query": "  　﻿",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":2},
+      "expected": [
+        {"position":0,"id":"1"},
+        {"position":1,"id":"2"}
+      ]
+    },
+    {
+      "id": "mini_combining_acute_query",
+      "corpus": "mini",
+      "query": "́",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": []
+    },
+    {
+      "id": "mini_include_matches_false",
+      "corpus": "mini",
+      "query": "jhon",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":false,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":1,"id":"2","score":0.41293883246786006},
+        {"position":0,"id":"1","score":0.5724943392986525},
+        {"position":2,"id":"3","score":0.5724943392986525},
+        {"position":3,"id":"4","score":0.5724943392986525}
+      ]
+    },
+    {
+      "id": "mini_ignore_location_false",
+      "corpus": "mini",
+      "query": "smith",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":false},
+      "searchOptions": {},
+      "expected": [
+        {"position":4,"id":"5","score":0.02890897409851053,"matches":[{"key":"name","indices":[[0,4]]},{"key":"email","indices":[[7,11]]}]},
+        {"position":0,"id":"1","score":0.2436582918975918,"matches":[{"key":"name","indices":[[5,9]]}]}
+      ]
+    },
+    {
+      "id": "mini_ignore_diacritics_false",
+      "corpus": "mini",
+      "query": "jose",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":false,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":3,"id":"4","score":0.05202703273452695,"matches":[{"key":"name","indices":[[0,2]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":0,"id":"1","score":0.5724943392986525,"matches":[{"key":"name","indices":[[0,1],[5,5]]},{"key":"email","indices":[[0,1]]}]},
+        {"position":1,"id":"2","score":0.5724943392986525,"matches":[{"key":"name","indices":[[0,1],[4,4]]},{"key":"email","indices":[[0,1]]}]},
+        {"position":2,"id":"3","score":0.7212976690280298,"matches":[{"key":"name","indices":[[0,1]]}]}
+      ]
+    },
+    {
+      "id": "mini_case_sensitive_true",
+      "corpus": "mini",
+      "query": "John",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":true,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":0,"id":"1","score":0.024283614855100544,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[1,3]]}]},
+        {"position":1,"id":"2","score":0.5202703273452693,"matches":[{"key":"name","indices":[[0,2]]}]},
+        {"position":2,"id":"3","score":0.5202703273452693,"matches":[{"key":"name","indices":[[0,2],[4,4]]}]},
+        {"position":3,"id":"4","score":0.7212976690280298,"matches":[{"key":"name","indices":[[0,1]]}]}
+      ]
+    },
+    {
+      "id": "mini_min_match_char_length_2",
+      "corpus": "mini",
+      "query": "jhon",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":2,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":1,"id":"2","score":0.5202703273452693,"matches":[{"key":"name","indices":[[0,2]]}]},
+        {"position":0,"id":"1","score":0.5724943392986525,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":2,"id":"3","score":0.5724943392986525,"matches":[{"key":"name","indices":[[0,2],[4,5]]},{"key":"email","indices":[[2,3]]}]},
+        {"position":3,"id":"4","score":0.5724943392986525,"matches":[{"key":"name","indices":[[0,1]]},{"key":"email","indices":[[0,1]]}]}
+      ]
+    },
+    {
+      "id": "mini_strict_threshold",
+      "corpus": "mini",
+      "query": "jhon",
+      "options": {"location":0,"threshold":0.3,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":1,"id":"2","score":0.5202703273452693,"matches":[{"key":"name","indices":[[0,2]]}]}
+      ]
+    },
+    {
+      "id": "ties_jhon_no_limit",
+      "corpus": "ties",
+      "query": "jhon",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":1,"id":"9","score":0.5202703273452693,"matches":[{"key":"name","indices":[[0,2]]}]},
+        {"position":5,"id":"1","score":0.5202703273452693,"matches":[{"key":"name","indices":[[0,2]]}]},
+        {"position":6,"id":"11","score":0.5202703273452693,"matches":[{"key":"name","indices":[[0,2]]}]},
+        {"position":0,"id":"10","score":0.7212976690280298,"matches":[{"key":"name","indices":[[0,3]]}]},
+        {"position":2,"id":"2","score":0.7212976690280298,"matches":[{"key":"name","indices":[[0,3]]}]},
+        {"position":4,"id":"20","score":0.7212976690280298,"matches":[{"key":"name","indices":[[0,3]]}]},
+        {"position":7,"id":"100","score":0.7212976690280298,"matches":[{"key":"name","indices":[[0,3]]}]}
+      ]
+    },
+    {
+      "id": "ties_jhon_limit_2",
+      "corpus": "ties",
+      "query": "jhon",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":2},
+      "expected": [
+        {"position":1,"id":"9","score":0.5202703273452693,"matches":[{"key":"name","indices":[[0,2]]}]},
+        {"position":5,"id":"1","score":0.5202703273452693,"matches":[{"key":"name","indices":[[0,2]]}]}
+      ]
+    },
+    {
+      "id": "ties_jhon_limit_5",
+      "corpus": "ties",
+      "query": "jhon",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":5},
+      "expected": [
+        {"position":1,"id":"9","score":0.5202703273452693,"matches":[{"key":"name","indices":[[0,2]]}]},
+        {"position":5,"id":"1","score":0.5202703273452693,"matches":[{"key":"name","indices":[[0,2]]}]},
+        {"position":6,"id":"11","score":0.5202703273452693,"matches":[{"key":"name","indices":[[0,2]]}]},
+        {"position":0,"id":"10","score":0.7212976690280298,"matches":[{"key":"name","indices":[[0,3]]}]},
+        {"position":2,"id":"2","score":0.7212976690280298,"matches":[{"key":"name","indices":[[0,3]]}]}
+      ]
+    },
+    {
+      "id": "ties_exact_field_zero_score",
+      "corpus": "ties",
+      "query": "john doe",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":0,"id":"10","score":4.187506488106206e-8,"matches":[{"key":"name","indices":[[0,7]]}]},
+        {"position":2,"id":"2","score":4.187506488106206e-8,"matches":[{"key":"name","indices":[[0,7]]}]},
+        {"position":4,"id":"20","score":4.187506488106206e-8,"matches":[{"key":"name","indices":[[0,7]]}]},
+        {"position":7,"id":"100","score":4.187506488106206e-8,"matches":[{"key":"name","indices":[[0,7]]}]},
+        {"position":1,"id":"9","score":0.5202703273452693,"matches":[{"key":"name","indices":[[0,3],[5,6]]}]},
+        {"position":5,"id":"1","score":0.5202703273452693,"matches":[{"key":"name","indices":[[0,3],[5,6]]}]},
+        {"position":6,"id":"11","score":0.5202703273452693,"matches":[{"key":"name","indices":[[0,3],[5,6]]}]}
+      ]
+    },
+    {
+      "id": "ties_exact_field_limit_2",
+      "corpus": "ties",
+      "query": "john doe",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":2},
+      "expected": [
+        {"position":0,"id":"10","score":4.187506488106206e-8,"matches":[{"key":"name","indices":[[0,7]]}]},
+        {"position":2,"id":"2","score":4.187506488106206e-8,"matches":[{"key":"name","indices":[[0,7]]}]}
+      ]
+    },
+    {
+      "id": "strasse_muller_query_muller",
+      "corpus": "strasse_muller",
+      "query": "muller",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":0,"id":"sm-1","score":0.003854783576657721,"matches":[{"key":"name","indices":[[8,13]]},{"key":"email","indices":[[0,5]]}]}
+      ]
+    },
+    {
+      "id": "strasse_muller_query_strasse",
+      "corpus": "strasse_muller",
+      "query": "straße",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":0,"id":"sm-1","score":0.0385478357665772,"matches":[{"key":"name","indices":[[0,6]]}]},
+        {"position":13,"id":"sm-14","score":0.0385478357665772,"matches":[{"key":"name","indices":[[5,11]]}]}
+      ]
+    },
+    {
+      "id": "strasse_muller_query_garcia_nfd",
+      "corpus": "strasse_muller",
+      "query": "garcia",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":1,"id":"sm-2","score":0.003854783576657721,"matches":[{"key":"name","indices":[[5,10]]},{"key":"email","indices":[[0,5]]}]},
+        {"position":4,"id":"sm-5","score":0.7659559515067368,"matches":[{"key":"name","indices":[[2,4]]}]}
+      ]
+    },
+    {
+      "id": "strasse_muller_query_lukasz",
+      "corpus": "strasse_muller",
+      "query": "lukasz",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":2,"id":"sm-3","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,5]]}]}
+      ]
+    },
+    {
+      "id": "strasse_muller_query_coeur",
+      "corpus": "strasse_muller",
+      "query": "cœur",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":3,"id":"sm-4","score":0.03059543752348102,"matches":[{"key":"name","indices":[[9,12]]},{"key":"email","indices":[[0,0],[3,4]]}]},
+        {"position":12,"id":"sm-13","score":0.7937005259840998,"matches":[{"key":"email","indices":[[5,5],[7,7]]}]}
+      ]
+    },
+    {
+      "id": "strasse_muller_surrogate_magnifier",
+      "corpus": "strasse_muller",
+      "query": "🔍",
+      "options": {"location":0,"threshold":0.4,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":4,"id":"sm-5","score":0.07014552984199715,"matches":[{"key":"name","indices":[[7,8]]}]}
+      ]
+    },
+    {
+      "id": "strasse_muller_boundary_bleed_default",
+      "corpus": "strasse_muller",
+      "query": "john",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":10,"id":"sm-11","score":0.5,"matches":[{"key":"name","indices":[[0,1]]},{"key":"email","indices":[[0,1]]}]},
+        {"position":4,"id":"sm-5","score":0.6079396415915487,"matches":[{"key":"name","indices":[[12,13]]},{"key":"email","indices":[[7,8]]}]},
+        {"position":5,"id":"sm-6","score":0.6079396415915487,"matches":[{"key":"name","indices":[[10,11]]},{"key":"email","indices":[[7,8]]}]},
+        {"position":11,"id":"sm-12","score":0.6299605249474366,"matches":[{"key":"name","indices":[[0,1]]}]},
+        {"position":1,"id":"sm-2","score":0.7212976690280298,"matches":[{"key":"name","indices":[[0,1]]}]},
+        {"position":13,"id":"sm-14","score":0.7212976690280298,"matches":[{"key":"name","indices":[[0,1]]}]},
+        {"position":3,"id":"sm-4","score":0.7937005259840998,"matches":[{"key":"email","indices":[[8,9]]}]},
+        {"position":7,"id":"sm-8","score":0.7937005259840998,"matches":[{"key":"email","indices":[[13,14]]}]},
+        {"position":8,"id":"sm-9","score":0.7937005259840998,"matches":[{"key":"email","indices":[[17,18]]}]},
+        {"position":12,"id":"sm-13","score":0.7937005259840998,"matches":[{"key":"email","indices":[[1,2]]}]}
+      ]
+    },
+    {
+      "id": "strasse_muller_boundary_bleed_strict",
+      "corpus": "strasse_muller",
+      "query": "john",
+      "options": {"location":0,"threshold":0.4,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": []
+    },
+    {
+      "id": "strasse_muller_long_pattern_chunk40",
+      "corpus": "strasse_muller",
+      "query": "abcdefghijklmnopqrstuvwxyz0123456789abcd",
+      "options": {"location":0,"threshold":0.2,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":12,"id":"sm-13","score":0.010000000000000002,"matches":[{"key":"name","indices":[[7,46]]}]}
+      ]
+    },
+    {
+      "id": "strasse_muller_original_norm_and_missing_key",
+      "corpus": "strasse_muller",
+      "query": "kulp",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":15,"id":"sm-16","score":0.0385478357665772,"matches":[{"key":"name","indices":[[6,9]]}]},
+        {"position":14,"id":"sm-15","score":0.07014552984199715,"matches":[{"key":"name","indices":[[6,9]]}]},
+        {"position":0,"id":"sm-1","score":0.5724943392986525,"matches":[{"key":"name","indices":[[9,11]]},{"key":"email","indices":[[1,3]]}]},
+        {"position":12,"id":"sm-13","score":0.6299605249474366,"matches":[{"key":"name","indices":[[17,18],[22,22]]}]}
+      ]
+    },
+    {
+      "id": "strasse_muller_combining_query",
+      "corpus": "strasse_muller",
+      "query": "́",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": []
+    },
+    {
+      "id": "strasse_muller_combining_keep_diacritics",
+      "corpus": "strasse_muller",
+      "query": "́",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":false,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":8,"id":"sm-9","score":3.666852862501036e-11,"matches":[{"key":"name","indices":[[0,0]]}]},
+        {"position":9,"id":"sm-10","score":0.000006055454452393343,"matches":[{"key":"email","indices":[[0,0]]}]},
+        {"position":1,"id":"sm-2","score":0.0385478357665772,"matches":[{"key":"name","indices":[[4,4],[11,11]]}]},
+        {"position":13,"id":"sm-14","score":0.0385478357665772,"matches":[{"key":"name","indices":[[4,4]]}]},
+        {"position":14,"id":"sm-15","score":0.07014552984199715,"matches":[{"key":"name","indices":[[5,5]]}]}
+      ]
+    },
+    {
+      "id": "strasse_muller_empty_query",
+      "corpus": "strasse_muller",
+      "query": "",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":0,"id":"sm-1"},
+        {"position":1,"id":"sm-2"},
+        {"position":2,"id":"sm-3"},
+        {"position":3,"id":"sm-4"},
+        {"position":4,"id":"sm-5"},
+        {"position":5,"id":"sm-6"},
+        {"position":6,"id":"sm-7"},
+        {"position":7,"id":"sm-8"},
+        {"position":8,"id":"sm-9"},
+        {"position":9,"id":"sm-10"},
+        {"position":10,"id":"sm-11"},
+        {"position":11,"id":"sm-12"},
+        {"position":12,"id":"sm-13"},
+        {"position":13,"id":"sm-14"},
+        {"position":14,"id":"sm-15"},
+        {"position":15,"id":"sm-16"}
+      ]
+    },
+    {
+      "id": "empty_corpus_nonempty_query",
+      "corpus": "empty_corpus",
+      "query": "jhon",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": []
+    },
+    {
+      "id": "empty_corpus_empty_query",
+      "corpus": "empty_corpus",
+      "query": "",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": []
+    },
+    {
+      "id": "single_key_max_score_exact_0_5",
+      "corpus": "single_key",
+      "query": "john",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"maxScore":0.5},
+      "expected": [
+        {"position":0,"id":"sk-1","score":2.220446049250313e-16,"matches":[{"key":"name","indices":[[0,3]]}]},
+        {"position":1,"id":"sk-2","score":0.25,"matches":[{"key":"name","indices":[[0,2]]}]},
+        {"position":2,"id":"sk-3","score":0.5,"matches":[{"key":"name","indices":[[0,1]]}]}
+      ]
+    },
+    {
+      "id": "single_key_max_score_exact_0_25",
+      "corpus": "single_key",
+      "query": "john",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"maxScore":0.25},
+      "expected": [
+        {"position":0,"id":"sk-1","score":2.220446049250313e-16,"matches":[{"key":"name","indices":[[0,3]]}]},
+        {"position":1,"id":"sk-2","score":0.25,"matches":[{"key":"name","indices":[[0,2]]}]}
+      ]
+    },
+    {
+      "id": "three_keys_senior",
+      "corpus": "three_keys",
+      "query": "senior",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":3,"id":"tk-4","score":0.007568328950209746,"matches":[{"key":"title","indices":[[0,5]]},{"key":"company","indices":[[0,5]]},{"key":"notes","indices":[[0,5]]}]},
+        {"position":0,"id":"tk-1","score":0.08699614330652679,"matches":[{"key":"title","indices":[[0,5]]}]},
+        {"position":1,"id":"tk-2","score":0.294951086294875,"matches":[{"key":"notes","indices":[[0,5]]}]},
+        {"position":2,"id":"tk-3","score":0.294951086294875,"matches":[{"key":"company","indices":[[0,5]]}]}
+      ]
+    },
+    {
+      "id": "three_keys_platform_lead",
+      "corpus": "three_keys",
+      "query": "platform",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":false,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":1,"id":"tk-2","score":0.08699614330652679},
+        {"position":0,"id":"tk-1","score":0.294951086294875}
+      ]
+    },
+    {
+      "id": "three_keys_exact_zero_score_weights",
+      "corpus": "three_keys",
+      "query": "acme",
+      "options": {"location":0,"threshold":0.3,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {},
+      "expected": [
+        {"position":5,"id":"tk-6","score":1.8189894035458565e-12,"matches":[{"key":"title","indices":[[0,3]]},{"key":"company","indices":[[0,3]]}]},
+        {"position":4,"id":"tk-5","score":1.4901161193847656e-8,"matches":[{"key":"title","indices":[[0,3]]}]},
+        {"position":0,"id":"tk-1","score":0.0001220703125,"matches":[{"key":"company","indices":[[0,3]]}]},
+        {"position":1,"id":"tk-2","score":0.0001220703125,"matches":[{"key":"company","indices":[[0,3]]}]}
+      ]
+    },
+    {
+      "id": "contacts_2k_exact_john_smith",
+      "corpus": "contacts_2k",
+      "query": "John Smith",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":20},
+      "expected": [
+        {"position":1346,"id":"1347","score":0.3135156486615081,"matches":[{"key":"name","indices":[[0,2],[4,9]]},{"key":"email","indices":[[0,2],[4,8]]}]},
+        {"position":1363,"id":"1364","score":0.3135156486615081,"matches":[{"key":"name","indices":[[0,2],[4,9]]},{"key":"email","indices":[[0,2],[4,8]]}]},
+        {"position":125,"id":"126","score":0.41773719717923424,"matches":[{"key":"name","indices":[[4,10]]},{"key":"email","indices":[[4,4],[6,10]]}]},
+        {"position":288,"id":"289","score":0.41773719717923424,"matches":[{"key":"name","indices":[[5,11]]},{"key":"email","indices":[[5,5],[7,11]]}]},
+        {"position":290,"id":"291","score":0.41773719717923424,"matches":[{"key":"name","indices":[[5,13]]},{"key":"email","indices":[[3,6],[8,12]]}]},
+        {"position":388,"id":"389","score":0.41773719717923424,"matches":[{"key":"name","indices":[[0,4],[6,8]]},{"key":"email","indices":[[0,3],[6,8]]}]},
+        {"position":399,"id":"400","score":0.41773719717923424,"matches":[{"key":"name","indices":[[0,8],[10,12]]},{"key":"email","indices":[[0,3],[5,8],[10,12]]}]},
+        {"position":409,"id":"410","score":0.41773719717923424,"matches":[{"key":"name","indices":[[7,14]]},{"key":"email","indices":[[7,8],[10,14]]}]},
+        {"position":564,"id":"565","score":0.41773719717923424,"matches":[{"key":"name","indices":[[0,0],[2,2],[4,9]]},{"key":"email","indices":[[0,0],[2,2],[5,9]]}]},
+        {"position":568,"id":"569","score":0.41773719717923424,"matches":[{"key":"name","indices":[[0,0],[2,2],[4,9]]},{"key":"email","indices":[[0,0],[2,2],[5,9]]}]},
+        {"position":586,"id":"587","score":0.41773719717923424,"matches":[{"key":"name","indices":[[4,10]]},{"key":"email","indices":[[4,4],[6,10]]}]},
+        {"position":793,"id":"794","score":0.41773719717923424,"matches":[{"key":"name","indices":[[0,6]]},{"key":"email","indices":[[0,3],[5,6]]}]},
+        {"position":824,"id":"825","score":0.41773719717923424,"matches":[{"key":"name","indices":[[5,13]]},{"key":"email","indices":[[3,6],[8,12]]}]},
+        {"position":852,"id":"853","score":0.41773719717923424,"matches":[{"key":"name","indices":[[7,14]]},{"key":"email","indices":[[7,8],[10,14]]}]},
+        {"position":859,"id":"860","score":0.41773719717923424,"matches":[{"key":"name","indices":[[0,0],[2,2],[4,9]]},{"key":"email","indices":[[0,0],[2,2],[5,9]]}]},
+        {"position":911,"id":"912","score":0.41773719717923424,"matches":[{"key":"name","indices":[[0,8],[10,10]]},{"key":"email","indices":[[0,3],[5,8],[10,10]]}]},
+        {"position":932,"id":"933","score":0.41773719717923424,"matches":[{"key":"name","indices":[[5,11]]},{"key":"email","indices":[[5,5],[7,11]]}]},
+        {"position":1253,"id":"1254","score":0.41773719717923424,"matches":[{"key":"name","indices":[[7,14]]},{"key":"email","indices":[[7,8],[10,14]]}]},
+        {"position":1350,"id":"1351","score":0.41773719717923424,"matches":[{"key":"name","indices":[[7,14]]},{"key":"email","indices":[[7,8],[10,14]]}]},
+        {"position":1398,"id":"1399","score":0.41773719717923424,"matches":[{"key":"name","indices":[[7,14]]},{"key":"email","indices":[[7,8],[10,14]]}]}
+      ]
+    },
+    {
+      "id": "contacts_2k_typo_jhon",
+      "corpus": "contacts_2k",
+      "query": "jhon",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":20},
+      "expected": [
+        {"position":23,"id":"24","score":0.32774976852900056,"matches":[{"key":"name","indices":[[8,10]]},{"key":"email","indices":[[8,10]]}]},
+        {"position":35,"id":"36","score":0.32774976852900056,"matches":[{"key":"name","indices":[[8,10]]},{"key":"email","indices":[[8,10]]}]},
+        {"position":51,"id":"52","score":0.32774976852900056,"matches":[{"key":"name","indices":[[7,9]]},{"key":"email","indices":[[6,8]]}]},
+        {"position":55,"id":"56","score":0.32774976852900056,"matches":[{"key":"name","indices":[[8,10]]},{"key":"email","indices":[[8,10]]}]},
+        {"position":70,"id":"71","score":0.32774976852900056,"matches":[{"key":"name","indices":[[6,8]]},{"key":"email","indices":[[6,8]]}]},
+        {"position":84,"id":"85","score":0.32774976852900056,"matches":[{"key":"name","indices":[[9,11]]},{"key":"email","indices":[[9,11]]}]},
+        {"position":97,"id":"98","score":0.32774976852900056,"matches":[{"key":"name","indices":[[5,7]]},{"key":"email","indices":[[5,7]]}]},
+        {"position":136,"id":"137","score":0.32774976852900056,"matches":[{"key":"name","indices":[[8,10]]},{"key":"email","indices":[[8,10]]}]},
+        {"position":173,"id":"174","score":0.32774976852900056,"matches":[{"key":"name","indices":[[5,7]]},{"key":"email","indices":[[5,7]]}]},
+        {"position":196,"id":"197","score":0.32774976852900056,"matches":[{"key":"name","indices":[[5,7]]},{"key":"email","indices":[[5,7]]}]},
+        {"position":207,"id":"208","score":0.32774976852900056,"matches":[{"key":"name","indices":[[9,11]]},{"key":"email","indices":[[9,11]]}]},
+        {"position":216,"id":"217","score":0.32774976852900056,"matches":[{"key":"name","indices":[[8,10]]},{"key":"email","indices":[[8,10]]}]},
+        {"position":278,"id":"279","score":0.32774976852900056,"matches":[{"key":"name","indices":[[7,9]]},{"key":"email","indices":[[6,8]]}]},
+        {"position":283,"id":"284","score":0.32774976852900056,"matches":[{"key":"name","indices":[[7,9]]},{"key":"email","indices":[[7,9]]}]},
+        {"position":284,"id":"285","score":0.32774976852900056,"matches":[{"key":"name","indices":[[7,9]]},{"key":"email","indices":[[6,8]]}]},
+        {"position":295,"id":"296","score":0.32774976852900056,"matches":[{"key":"name","indices":[[8,10]]},{"key":"email","indices":[[8,10]]}]},
+        {"position":301,"id":"302","score":0.32774976852900056,"matches":[{"key":"name","indices":[[7,9]]},{"key":"email","indices":[[7,9]]}]},
+        {"position":330,"id":"331","score":0.32774976852900056,"matches":[{"key":"name","indices":[[5,7]]},{"key":"email","indices":[[5,7]]}]},
+        {"position":390,"id":"391","score":0.32774976852900056,"matches":[{"key":"name","indices":[[8,10]]},{"key":"email","indices":[[8,10]]}]},
+        {"position":459,"id":"460","score":0.32774976852900056,"matches":[{"key":"name","indices":[[8,10]]},{"key":"email","indices":[[8,10]]}]}
+      ]
+    },
+    {
+      "id": "contacts_2k_prefix_joh",
+      "corpus": "contacts_2k",
+      "query": "joh",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":20},
+      "expected": [
+        {"position":9,"id":"10","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,2]]},{"key":"email","indices":[[0,2]]}]},
+        {"position":10,"id":"11","score":0.003854783576657721,"matches":[{"key":"name","indices":[[5,7]]},{"key":"email","indices":[[4,6]]}]},
+        {"position":12,"id":"13","score":0.003854783576657721,"matches":[{"key":"name","indices":[[7,9]]},{"key":"email","indices":[[7,9]]}]},
+        {"position":18,"id":"19","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,2],[5,7]]},{"key":"email","indices":[[0,2],[5,7]]}]},
+        {"position":60,"id":"61","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,2]]},{"key":"email","indices":[[0,2]]}]},
+        {"position":64,"id":"65","score":0.003854783576657721,"matches":[{"key":"name","indices":[[6,8]]},{"key":"email","indices":[[6,8]]}]},
+        {"position":83,"id":"84","score":0.003854783576657721,"matches":[{"key":"name","indices":[[5,7]]},{"key":"email","indices":[[5,7]]}]},
+        {"position":96,"id":"97","score":0.003854783576657721,"matches":[{"key":"name","indices":[[8,10]]},{"key":"email","indices":[[8,10]]}]},
+        {"position":108,"id":"109","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,2]]},{"key":"email","indices":[[0,2]]}]},
+        {"position":113,"id":"114","score":0.003854783576657721,"matches":[{"key":"name","indices":[[6,8]]},{"key":"email","indices":[[6,8]]}]},
+        {"position":141,"id":"142","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,2]]},{"key":"email","indices":[[0,2]]}]},
+        {"position":168,"id":"169","score":0.003854783576657721,"matches":[{"key":"name","indices":[[9,11]]},{"key":"email","indices":[[9,11]]}]},
+        {"position":189,"id":"190","score":0.003854783576657721,"matches":[{"key":"name","indices":[[8,10]]},{"key":"email","indices":[[8,10]]}]},
+        {"position":190,"id":"191","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,2]]},{"key":"email","indices":[[0,2]]}]},
+        {"position":198,"id":"199","score":0.003854783576657721,"matches":[{"key":"name","indices":[[6,8]]},{"key":"email","indices":[[6,8]]}]},
+        {"position":209,"id":"210","score":0.003854783576657721,"matches":[{"key":"name","indices":[[8,10]]},{"key":"email","indices":[[8,10]]}]},
+        {"position":211,"id":"212","score":0.003854783576657721,"matches":[{"key":"name","indices":[[7,9]]},{"key":"email","indices":[[7,9]]}]},
+        {"position":231,"id":"232","score":0.003854783576657721,"matches":[{"key":"name","indices":[[6,8]]},{"key":"email","indices":[[6,8]]}]},
+        {"position":238,"id":"239","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,2]]},{"key":"email","indices":[[0,2]]}]},
+        {"position":239,"id":"240","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,2]]},{"key":"email","indices":[[0,2]]}]}
+      ]
+    },
+    {
+      "id": "contacts_2k_two_word_john_sm",
+      "corpus": "contacts_2k",
+      "query": "john sm",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":20},
+      "expected": [
+        {"position":60,"id":"61","score":0.2632213480819005,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,3],[5,7]]}]},
+        {"position":141,"id":"142","score":0.2632213480819005,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,3],[5,5]]}]},
+        {"position":331,"id":"332","score":0.2632213480819005,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,3],[5,7]]}]},
+        {"position":385,"id":"386","score":0.2632213480819005,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,3],[5,5]]}]},
+        {"position":744,"id":"745","score":0.2632213480819005,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,3],[5,7]]}]},
+        {"position":793,"id":"794","score":0.2632213480819005,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,3],[5,5]]}]},
+        {"position":967,"id":"968","score":0.2632213480819005,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,3],[5,7]]}]},
+        {"position":1085,"id":"1086","score":0.2632213480819005,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,3],[5,5]]}]},
+        {"position":1222,"id":"1223","score":0.2632213480819005,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,3],[5,5]]}]},
+        {"position":1520,"id":"1521","score":0.2632213480819005,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,3],[5,7]]}]},
+        {"position":1522,"id":"1523","score":0.2632213480819005,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,3],[5,7]]}]},
+        {"position":1601,"id":"1602","score":0.2632213480819005,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,3],[5,5]]}]},
+        {"position":1731,"id":"1732","score":0.2632213480819005,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,3],[5,5]]}]},
+        {"position":1920,"id":"1921","score":0.2632213480819005,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,3],[5,7]]}]},
+        {"position":1957,"id":"1958","score":0.2632213480819005,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,3],[5,5]]}]},
+        {"position":10,"id":"11","score":0.36492749025045257,"matches":[{"key":"name","indices":[[5,11]]},{"key":"email","indices":[[4,10]]}]},
+        {"position":12,"id":"13","score":0.36492749025045257,"matches":[{"key":"name","indices":[[7,13]]},{"key":"email","indices":[[7,13]]}]},
+        {"position":18,"id":"19","score":0.36492749025045257,"matches":[{"key":"name","indices":[[0,8]]},{"key":"email","indices":[[5,11]]}]},
+        {"position":64,"id":"65","score":0.36492749025045257,"matches":[{"key":"name","indices":[[6,12]]},{"key":"email","indices":[[6,12]]}]},
+        {"position":83,"id":"84","score":0.36492749025045257,"matches":[{"key":"name","indices":[[5,11]]},{"key":"email","indices":[[5,11]]}]}
+      ]
+    },
+    {
+      "id": "contacts_2k_miss_zzzznotfound",
+      "corpus": "contacts_2k",
+      "query": "zzzznotfound",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":20},
+      "expected": []
+    },
+    {
+      "id": "contacts_2k_ascii_jose",
+      "corpus": "contacts_2k",
+      "query": "jose",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":20},
+      "expected": [
+        {"position":48,"id":"49","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":99,"id":"100","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":150,"id":"151","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":197,"id":"198","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":199,"id":"200","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":213,"id":"214","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":225,"id":"226","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":288,"id":"289","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":389,"id":"390","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":412,"id":"413","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":536,"id":"537","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":602,"id":"603","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":609,"id":"610","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":614,"id":"615","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":705,"id":"706","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":714,"id":"715","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":756,"id":"757","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":847,"id":"848","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":906,"id":"907","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":932,"id":"933","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]}
+      ]
+    },
+    {
+      "id": "contacts_2k_accent_jose",
+      "corpus": "contacts_2k",
+      "query": "josé",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":20},
+      "expected": [
+        {"position":48,"id":"49","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":99,"id":"100","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":150,"id":"151","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":197,"id":"198","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":199,"id":"200","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":213,"id":"214","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":225,"id":"226","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":288,"id":"289","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":389,"id":"390","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":412,"id":"413","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":536,"id":"537","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":602,"id":"603","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":609,"id":"610","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":614,"id":"615","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":705,"id":"706","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":714,"id":"715","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":756,"id":"757","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":847,"id":"848","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":906,"id":"907","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":932,"id":"933","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]}
+      ]
+    },
+    {
+      "id": "contacts_2k_ascii_francois",
+      "corpus": "contacts_2k",
+      "query": "francois",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":20},
+      "expected": [
+        {"position":62,"id":"63","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":75,"id":"76","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":90,"id":"91","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":167,"id":"168","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":181,"id":"182","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6],[8,8]]}]},
+        {"position":232,"id":"233","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":243,"id":"244","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":274,"id":"275","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":290,"id":"291","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6],[8,8]]}]},
+        {"position":309,"id":"310","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":324,"id":"325","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":343,"id":"344","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":349,"id":"350","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":356,"id":"357","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":393,"id":"394","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":397,"id":"398","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":429,"id":"430","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":476,"id":"477","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":479,"id":"480","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":484,"id":"485","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]}
+      ]
+    },
+    {
+      "id": "contacts_2k_ascii_muller",
+      "corpus": "contacts_2k",
+      "query": "muller",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":20},
+      "expected": [
+        {"position":27,"id":"28","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":28,"id":"29","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":29,"id":"30","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":34,"id":"35","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":105,"id":"106","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":110,"id":"111","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":145,"id":"146","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":147,"id":"148","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":208,"id":"209","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":210,"id":"211","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":257,"id":"258","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":304,"id":"305","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":310,"id":"311","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":317,"id":"318","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":320,"id":"321","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":344,"id":"345","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":347,"id":"348","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":410,"id":"411","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":411,"id":"412","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":434,"id":"435","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]}
+      ]
+    },
+    {
+      "id": "contacts_2k_ascii_lukasz",
+      "corpus": "contacts_2k",
+      "query": "lukasz",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":20},
+      "expected": [
+        {"position":44,"id":"45","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":51,"id":"52","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":94,"id":"95","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":133,"id":"134","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":153,"id":"154","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":192,"id":"193","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":255,"id":"256","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":256,"id":"257","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":259,"id":"260","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":278,"id":"279","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":284,"id":"285","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":307,"id":"308","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":312,"id":"313","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":313,"id":"314","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":315,"id":"316","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":316,"id":"317","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":392,"id":"393","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":407,"id":"408","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":456,"id":"457","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":470,"id":"471","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]}
+      ]
+    },
+    {
+      "id": "contacts_2k_stroked_lukasz",
+      "corpus": "contacts_2k",
+      "query": "łukasz",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":20},
+      "expected": [
+        {"position":44,"id":"45","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":51,"id":"52","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":94,"id":"95","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":133,"id":"134","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":153,"id":"154","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":192,"id":"193","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":255,"id":"256","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":256,"id":"257","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":259,"id":"260","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":278,"id":"279","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":284,"id":"285","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":307,"id":"308","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":312,"id":"313","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":313,"id":"314","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":315,"id":"316","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":316,"id":"317","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":392,"id":"393","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":407,"id":"408","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":456,"id":"457","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":470,"id":"471","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]}
+      ]
+    },
+    {
+      "id": "contacts_2k_jhon_limit_5",
+      "corpus": "contacts_2k",
+      "query": "jhon",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":5},
+      "expected": [
+        {"position":23,"id":"24","score":0.32774976852900056,"matches":[{"key":"name","indices":[[8,10]]},{"key":"email","indices":[[8,10]]}]},
+        {"position":35,"id":"36","score":0.32774976852900056,"matches":[{"key":"name","indices":[[8,10]]},{"key":"email","indices":[[8,10]]}]},
+        {"position":51,"id":"52","score":0.32774976852900056,"matches":[{"key":"name","indices":[[7,9]]},{"key":"email","indices":[[6,8]]}]},
+        {"position":55,"id":"56","score":0.32774976852900056,"matches":[{"key":"name","indices":[[8,10]]},{"key":"email","indices":[[8,10]]}]},
+        {"position":70,"id":"71","score":0.32774976852900056,"matches":[{"key":"name","indices":[[6,8]]},{"key":"email","indices":[[6,8]]}]}
+      ]
+    },
+    {
+      "id": "contacts_2k_jhon_score_only",
+      "corpus": "contacts_2k",
+      "query": "jhon",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":false,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":20},
+      "expected": [
+        {"position":23,"id":"24","score":0.32774976852900056},
+        {"position":35,"id":"36","score":0.32774976852900056},
+        {"position":51,"id":"52","score":0.32774976852900056},
+        {"position":55,"id":"56","score":0.32774976852900056},
+        {"position":70,"id":"71","score":0.32774976852900056},
+        {"position":84,"id":"85","score":0.32774976852900056},
+        {"position":97,"id":"98","score":0.32774976852900056},
+        {"position":136,"id":"137","score":0.32774976852900056},
+        {"position":173,"id":"174","score":0.32774976852900056},
+        {"position":196,"id":"197","score":0.32774976852900056},
+        {"position":207,"id":"208","score":0.32774976852900056},
+        {"position":216,"id":"217","score":0.32774976852900056},
+        {"position":278,"id":"279","score":0.32774976852900056},
+        {"position":283,"id":"284","score":0.32774976852900056},
+        {"position":284,"id":"285","score":0.32774976852900056},
+        {"position":295,"id":"296","score":0.32774976852900056},
+        {"position":301,"id":"302","score":0.32774976852900056},
+        {"position":330,"id":"331","score":0.32774976852900056},
+        {"position":390,"id":"391","score":0.32774976852900056},
+        {"position":459,"id":"460","score":0.32774976852900056}
+      ]
+    },
+    {
+      "id": "contacts_2k_john_smith_max_score",
+      "corpus": "contacts_2k",
+      "query": "John Smith",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":20,"maxScore":0.35},
+      "expected": [
+        {"position":1346,"id":"1347","score":0.3135156486615081,"matches":[{"key":"name","indices":[[0,2],[4,9]]},{"key":"email","indices":[[0,2],[4,8]]}]},
+        {"position":1363,"id":"1364","score":0.3135156486615081,"matches":[{"key":"name","indices":[[0,2],[4,9]]},{"key":"email","indices":[[0,2],[4,8]]}]}
+      ]
+    },
+    {
+      "id": "contacts_2k_whitespace_limit_5",
+      "corpus": "contacts_2k",
+      "query": "   \t\n",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":5},
+      "expected": [
+        {"position":0,"id":"1"},
+        {"position":1,"id":"2"},
+        {"position":2,"id":"3"},
+        {"position":3,"id":"4"},
+        {"position":4,"id":"5"}
+      ]
+    },
+    {
+      "id": "contacts_40k_exact_john_smith",
+      "corpus": "contacts_40k",
+      "query": "John Smith",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":20},
+      "expected": [
+        {"position":3540,"id":"3541","score":1.943668335587483e-8,"matches":[{"key":"name","indices":[[0,9]]},{"key":"email","indices":[[0,3],[5,9]]}]},
+        {"position":5052,"id":"5053","score":1.943668335587483e-8,"matches":[{"key":"name","indices":[[0,9]]},{"key":"email","indices":[[0,3],[5,9]]}]},
+        {"position":5121,"id":"5122","score":1.943668335587483e-8,"matches":[{"key":"name","indices":[[0,9]]},{"key":"email","indices":[[0,3],[5,9]]}]},
+        {"position":7108,"id":"7109","score":1.943668335587483e-8,"matches":[{"key":"name","indices":[[0,9]]},{"key":"email","indices":[[0,3],[5,9]]}]},
+        {"position":7275,"id":"7276","score":1.943668335587483e-8,"matches":[{"key":"name","indices":[[0,9]]},{"key":"email","indices":[[0,3],[5,9]]}]},
+        {"position":7513,"id":"7514","score":1.943668335587483e-8,"matches":[{"key":"name","indices":[[0,9]]},{"key":"email","indices":[[0,3],[5,9]]}]},
+        {"position":8077,"id":"8078","score":1.943668335587483e-8,"matches":[{"key":"name","indices":[[0,9]]},{"key":"email","indices":[[0,3],[5,9]]}]},
+        {"position":8233,"id":"8234","score":1.943668335587483e-8,"matches":[{"key":"name","indices":[[0,9]]},{"key":"email","indices":[[0,3],[5,9]]}]},
+        {"position":8488,"id":"8489","score":1.943668335587483e-8,"matches":[{"key":"name","indices":[[0,9]]},{"key":"email","indices":[[0,3],[5,9]]}]},
+        {"position":9318,"id":"9319","score":1.943668335587483e-8,"matches":[{"key":"name","indices":[[0,9]]},{"key":"email","indices":[[0,3],[5,9]]}]},
+        {"position":9964,"id":"9965","score":1.943668335587483e-8,"matches":[{"key":"name","indices":[[0,9]]},{"key":"email","indices":[[0,3],[5,9]]}]},
+        {"position":10681,"id":"10682","score":1.943668335587483e-8,"matches":[{"key":"name","indices":[[0,9]]},{"key":"email","indices":[[0,3],[5,9]]}]},
+        {"position":11055,"id":"11056","score":1.943668335587483e-8,"matches":[{"key":"name","indices":[[0,9]]},{"key":"email","indices":[[0,3],[5,9]]}]},
+        {"position":11165,"id":"11166","score":1.943668335587483e-8,"matches":[{"key":"name","indices":[[0,9]]},{"key":"email","indices":[[0,3],[5,9]]}]},
+        {"position":11809,"id":"11810","score":1.943668335587483e-8,"matches":[{"key":"name","indices":[[0,9]]},{"key":"email","indices":[[0,3],[5,9]]}]},
+        {"position":12024,"id":"12025","score":1.943668335587483e-8,"matches":[{"key":"name","indices":[[0,9]]},{"key":"email","indices":[[0,3],[5,9]]}]},
+        {"position":12960,"id":"12961","score":1.943668335587483e-8,"matches":[{"key":"name","indices":[[0,9]]},{"key":"email","indices":[[0,3],[5,9]]}]},
+        {"position":12974,"id":"12975","score":1.943668335587483e-8,"matches":[{"key":"name","indices":[[0,9]]},{"key":"email","indices":[[0,3],[5,9]]}]},
+        {"position":13810,"id":"13811","score":1.943668335587483e-8,"matches":[{"key":"name","indices":[[0,9]]},{"key":"email","indices":[[0,3],[5,9]]}]},
+        {"position":14830,"id":"14831","score":1.943668335587483e-8,"matches":[{"key":"name","indices":[[0,9]]},{"key":"email","indices":[[0,3],[5,9]]}]}
+      ]
+    },
+    {
+      "id": "contacts_40k_typo_jhon",
+      "corpus": "contacts_40k",
+      "query": "jhon",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":20},
+      "expected": [
+        {"position":23,"id":"24","score":0.32774976852900056,"matches":[{"key":"name","indices":[[8,10]]},{"key":"email","indices":[[8,10]]}]},
+        {"position":35,"id":"36","score":0.32774976852900056,"matches":[{"key":"name","indices":[[8,10]]},{"key":"email","indices":[[8,10]]}]},
+        {"position":51,"id":"52","score":0.32774976852900056,"matches":[{"key":"name","indices":[[7,9]]},{"key":"email","indices":[[6,8]]}]},
+        {"position":55,"id":"56","score":0.32774976852900056,"matches":[{"key":"name","indices":[[8,10]]},{"key":"email","indices":[[8,10]]}]},
+        {"position":70,"id":"71","score":0.32774976852900056,"matches":[{"key":"name","indices":[[6,8]]},{"key":"email","indices":[[6,8]]}]},
+        {"position":84,"id":"85","score":0.32774976852900056,"matches":[{"key":"name","indices":[[9,11]]},{"key":"email","indices":[[9,11]]}]},
+        {"position":97,"id":"98","score":0.32774976852900056,"matches":[{"key":"name","indices":[[5,7]]},{"key":"email","indices":[[5,7]]}]},
+        {"position":136,"id":"137","score":0.32774976852900056,"matches":[{"key":"name","indices":[[8,10]]},{"key":"email","indices":[[8,10]]}]},
+        {"position":173,"id":"174","score":0.32774976852900056,"matches":[{"key":"name","indices":[[5,7]]},{"key":"email","indices":[[5,7]]}]},
+        {"position":196,"id":"197","score":0.32774976852900056,"matches":[{"key":"name","indices":[[5,7]]},{"key":"email","indices":[[5,7]]}]},
+        {"position":207,"id":"208","score":0.32774976852900056,"matches":[{"key":"name","indices":[[9,11]]},{"key":"email","indices":[[9,11]]}]},
+        {"position":216,"id":"217","score":0.32774976852900056,"matches":[{"key":"name","indices":[[8,10]]},{"key":"email","indices":[[8,10]]}]},
+        {"position":278,"id":"279","score":0.32774976852900056,"matches":[{"key":"name","indices":[[7,9]]},{"key":"email","indices":[[6,8]]}]},
+        {"position":283,"id":"284","score":0.32774976852900056,"matches":[{"key":"name","indices":[[7,9]]},{"key":"email","indices":[[7,9]]}]},
+        {"position":284,"id":"285","score":0.32774976852900056,"matches":[{"key":"name","indices":[[7,9]]},{"key":"email","indices":[[6,8]]}]},
+        {"position":295,"id":"296","score":0.32774976852900056,"matches":[{"key":"name","indices":[[8,10]]},{"key":"email","indices":[[8,10]]}]},
+        {"position":301,"id":"302","score":0.32774976852900056,"matches":[{"key":"name","indices":[[7,9]]},{"key":"email","indices":[[7,9]]}]},
+        {"position":330,"id":"331","score":0.32774976852900056,"matches":[{"key":"name","indices":[[5,7]]},{"key":"email","indices":[[5,7]]}]},
+        {"position":390,"id":"391","score":0.32774976852900056,"matches":[{"key":"name","indices":[[8,10]]},{"key":"email","indices":[[8,10]]}]},
+        {"position":459,"id":"460","score":0.32774976852900056,"matches":[{"key":"name","indices":[[8,10]]},{"key":"email","indices":[[8,10]]}]}
+      ]
+    },
+    {
+      "id": "contacts_40k_prefix_joh",
+      "corpus": "contacts_40k",
+      "query": "joh",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":20},
+      "expected": [
+        {"position":9,"id":"10","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,2]]},{"key":"email","indices":[[0,2]]}]},
+        {"position":10,"id":"11","score":0.003854783576657721,"matches":[{"key":"name","indices":[[5,7]]},{"key":"email","indices":[[4,6]]}]},
+        {"position":12,"id":"13","score":0.003854783576657721,"matches":[{"key":"name","indices":[[7,9]]},{"key":"email","indices":[[7,9]]}]},
+        {"position":18,"id":"19","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,2],[5,7]]},{"key":"email","indices":[[0,2],[5,7]]}]},
+        {"position":60,"id":"61","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,2]]},{"key":"email","indices":[[0,2]]}]},
+        {"position":64,"id":"65","score":0.003854783576657721,"matches":[{"key":"name","indices":[[6,8]]},{"key":"email","indices":[[6,8]]}]},
+        {"position":83,"id":"84","score":0.003854783576657721,"matches":[{"key":"name","indices":[[5,7]]},{"key":"email","indices":[[5,7]]}]},
+        {"position":96,"id":"97","score":0.003854783576657721,"matches":[{"key":"name","indices":[[8,10]]},{"key":"email","indices":[[8,10]]}]},
+        {"position":108,"id":"109","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,2]]},{"key":"email","indices":[[0,2]]}]},
+        {"position":113,"id":"114","score":0.003854783576657721,"matches":[{"key":"name","indices":[[6,8]]},{"key":"email","indices":[[6,8]]}]},
+        {"position":141,"id":"142","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,2]]},{"key":"email","indices":[[0,2]]}]},
+        {"position":168,"id":"169","score":0.003854783576657721,"matches":[{"key":"name","indices":[[9,11]]},{"key":"email","indices":[[9,11]]}]},
+        {"position":189,"id":"190","score":0.003854783576657721,"matches":[{"key":"name","indices":[[8,10]]},{"key":"email","indices":[[8,10]]}]},
+        {"position":190,"id":"191","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,2]]},{"key":"email","indices":[[0,2]]}]},
+        {"position":198,"id":"199","score":0.003854783576657721,"matches":[{"key":"name","indices":[[6,8]]},{"key":"email","indices":[[6,8]]}]},
+        {"position":209,"id":"210","score":0.003854783576657721,"matches":[{"key":"name","indices":[[8,10]]},{"key":"email","indices":[[8,10]]}]},
+        {"position":211,"id":"212","score":0.003854783576657721,"matches":[{"key":"name","indices":[[7,9]]},{"key":"email","indices":[[7,9]]}]},
+        {"position":231,"id":"232","score":0.003854783576657721,"matches":[{"key":"name","indices":[[6,8]]},{"key":"email","indices":[[6,8]]}]},
+        {"position":238,"id":"239","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,2]]},{"key":"email","indices":[[0,2]]}]},
+        {"position":239,"id":"240","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,2]]},{"key":"email","indices":[[0,2]]}]}
+      ]
+    },
+    {
+      "id": "contacts_40k_two_word_john_sm",
+      "corpus": "contacts_40k",
+      "query": "john sm",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":20},
+      "expected": [
+        {"position":3540,"id":"3541","score":0.020151187932809095,"matches":[{"key":"name","indices":[[0,6]]},{"key":"email","indices":[[0,3],[5,6]]}]},
+        {"position":5052,"id":"5053","score":0.020151187932809095,"matches":[{"key":"name","indices":[[0,6]]},{"key":"email","indices":[[0,3],[5,6]]}]},
+        {"position":5121,"id":"5122","score":0.020151187932809095,"matches":[{"key":"name","indices":[[0,6]]},{"key":"email","indices":[[0,3],[5,6]]}]},
+        {"position":7108,"id":"7109","score":0.020151187932809095,"matches":[{"key":"name","indices":[[0,6]]},{"key":"email","indices":[[0,3],[5,6]]}]},
+        {"position":7275,"id":"7276","score":0.020151187932809095,"matches":[{"key":"name","indices":[[0,6]]},{"key":"email","indices":[[0,3],[5,6]]}]},
+        {"position":7513,"id":"7514","score":0.020151187932809095,"matches":[{"key":"name","indices":[[0,6]]},{"key":"email","indices":[[0,3],[5,6]]}]},
+        {"position":8077,"id":"8078","score":0.020151187932809095,"matches":[{"key":"name","indices":[[0,6]]},{"key":"email","indices":[[0,3],[5,6]]}]},
+        {"position":8233,"id":"8234","score":0.020151187932809095,"matches":[{"key":"name","indices":[[0,6]]},{"key":"email","indices":[[0,3],[5,6]]}]},
+        {"position":8488,"id":"8489","score":0.020151187932809095,"matches":[{"key":"name","indices":[[0,6]]},{"key":"email","indices":[[0,3],[5,6]]}]},
+        {"position":9318,"id":"9319","score":0.020151187932809095,"matches":[{"key":"name","indices":[[0,6]]},{"key":"email","indices":[[0,3],[5,6]]}]},
+        {"position":9964,"id":"9965","score":0.020151187932809095,"matches":[{"key":"name","indices":[[0,6]]},{"key":"email","indices":[[0,3],[5,6]]}]},
+        {"position":10681,"id":"10682","score":0.020151187932809095,"matches":[{"key":"name","indices":[[0,6]]},{"key":"email","indices":[[0,3],[5,6]]}]},
+        {"position":11055,"id":"11056","score":0.020151187932809095,"matches":[{"key":"name","indices":[[0,6]]},{"key":"email","indices":[[0,3],[5,6]]}]},
+        {"position":11165,"id":"11166","score":0.020151187932809095,"matches":[{"key":"name","indices":[[0,6]]},{"key":"email","indices":[[0,3],[5,6]]}]},
+        {"position":11809,"id":"11810","score":0.020151187932809095,"matches":[{"key":"name","indices":[[0,6]]},{"key":"email","indices":[[0,3],[5,6]]}]},
+        {"position":12024,"id":"12025","score":0.020151187932809095,"matches":[{"key":"name","indices":[[0,6]]},{"key":"email","indices":[[0,3],[5,6]]}]},
+        {"position":12960,"id":"12961","score":0.020151187932809095,"matches":[{"key":"name","indices":[[0,6]]},{"key":"email","indices":[[0,3],[5,6]]}]},
+        {"position":12974,"id":"12975","score":0.020151187932809095,"matches":[{"key":"name","indices":[[0,6]]},{"key":"email","indices":[[0,3],[5,6]]}]},
+        {"position":13810,"id":"13811","score":0.020151187932809095,"matches":[{"key":"name","indices":[[0,6]]},{"key":"email","indices":[[0,3],[5,6]]}]},
+        {"position":14830,"id":"14831","score":0.020151187932809095,"matches":[{"key":"name","indices":[[0,6]]},{"key":"email","indices":[[0,3],[5,6]]}]}
+      ]
+    },
+    {
+      "id": "contacts_40k_miss_zzzznotfound",
+      "corpus": "contacts_40k",
+      "query": "zzzznotfound",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":20},
+      "expected": []
+    },
+    {
+      "id": "contacts_40k_ascii_jose",
+      "corpus": "contacts_40k",
+      "query": "jose",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":20},
+      "expected": [
+        {"position":48,"id":"49","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":99,"id":"100","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":150,"id":"151","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":197,"id":"198","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":199,"id":"200","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":213,"id":"214","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":225,"id":"226","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":288,"id":"289","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":389,"id":"390","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":412,"id":"413","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":536,"id":"537","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":602,"id":"603","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":609,"id":"610","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":614,"id":"615","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":705,"id":"706","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":714,"id":"715","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":756,"id":"757","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":847,"id":"848","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":906,"id":"907","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":932,"id":"933","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]}
+      ]
+    },
+    {
+      "id": "contacts_40k_accent_jose",
+      "corpus": "contacts_40k",
+      "query": "josé",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":20},
+      "expected": [
+        {"position":48,"id":"49","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":99,"id":"100","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":150,"id":"151","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":197,"id":"198","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":199,"id":"200","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":213,"id":"214","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":225,"id":"226","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":288,"id":"289","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":389,"id":"390","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":412,"id":"413","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":536,"id":"537","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":602,"id":"603","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":609,"id":"610","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":614,"id":"615","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":705,"id":"706","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":714,"id":"715","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":756,"id":"757","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":847,"id":"848","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":906,"id":"907","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]},
+        {"position":932,"id":"933","score":0.003854783576657721,"matches":[{"key":"name","indices":[[0,3]]},{"key":"email","indices":[[0,3]]}]}
+      ]
+    },
+    {
+      "id": "contacts_40k_ascii_francois",
+      "corpus": "contacts_40k",
+      "query": "francois",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":20},
+      "expected": [
+        {"position":62,"id":"63","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":75,"id":"76","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":90,"id":"91","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":167,"id":"168","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":181,"id":"182","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6],[8,8]]}]},
+        {"position":232,"id":"233","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":243,"id":"244","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":274,"id":"275","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":290,"id":"291","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6],[8,8]]}]},
+        {"position":309,"id":"310","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":324,"id":"325","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":343,"id":"344","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":349,"id":"350","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":356,"id":"357","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":393,"id":"394","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":397,"id":"398","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":429,"id":"430","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":476,"id":"477","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":479,"id":"480","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]},
+        {"position":484,"id":"485","score":0.0192739178832886,"matches":[{"key":"name","indices":[[0,7]]},{"key":"email","indices":[[0,6]]}]}
+      ]
+    },
+    {
+      "id": "contacts_40k_ascii_muller",
+      "corpus": "contacts_40k",
+      "query": "muller",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":20},
+      "expected": [
+        {"position":27,"id":"28","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":28,"id":"29","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":29,"id":"30","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":34,"id":"35","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":105,"id":"106","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":110,"id":"111","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":145,"id":"146","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":147,"id":"148","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":208,"id":"209","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":210,"id":"211","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":257,"id":"258","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":304,"id":"305","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":310,"id":"311","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":317,"id":"318","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":320,"id":"321","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":344,"id":"345","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":347,"id":"348","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":410,"id":"411","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":411,"id":"412","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":434,"id":"435","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]}
+      ]
+    },
+    {
+      "id": "contacts_40k_ascii_lukasz",
+      "corpus": "contacts_40k",
+      "query": "lukasz",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":20},
+      "expected": [
+        {"position":44,"id":"45","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":51,"id":"52","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":94,"id":"95","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":133,"id":"134","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":153,"id":"154","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":192,"id":"193","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":255,"id":"256","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":256,"id":"257","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":259,"id":"260","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":278,"id":"279","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":284,"id":"285","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":307,"id":"308","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":312,"id":"313","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":313,"id":"314","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":315,"id":"316","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":316,"id":"317","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":392,"id":"393","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":407,"id":"408","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":456,"id":"457","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":470,"id":"471","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]}
+      ]
+    },
+    {
+      "id": "contacts_40k_stroked_lukasz",
+      "corpus": "contacts_40k",
+      "query": "łukasz",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":20},
+      "expected": [
+        {"position":44,"id":"45","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":51,"id":"52","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":94,"id":"95","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":133,"id":"134","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":153,"id":"154","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":192,"id":"193","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":255,"id":"256","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":256,"id":"257","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":259,"id":"260","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":278,"id":"279","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":284,"id":"285","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":307,"id":"308","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":312,"id":"313","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":313,"id":"314","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":315,"id":"316","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":316,"id":"317","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":392,"id":"393","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]},
+        {"position":407,"id":"408","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":456,"id":"457","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4]]}]},
+        {"position":470,"id":"471","score":0.021213691550596023,"matches":[{"key":"name","indices":[[0,5]]},{"key":"email","indices":[[0,4],[6,6]]}]}
+      ]
+    },
+    {
+      "id": "contacts_40k_email_max_score",
+      "corpus": "contacts_40k",
+      "query": "thomas.hernandez0",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":20,"maxScore":0.1},
+      "expected": [
+        {"position":0,"id":"1","score":0.036469841821671685,"matches":[{"key":"name","indices":[[0,5],[7,15]]},{"key":"email","indices":[[0,16]]}]}
+      ]
+    },
+    {
+      "id": "contacts_40k_empty_limit_5",
+      "corpus": "contacts_40k",
+      "query": "",
+      "options": {"location":0,"threshold":0.6,"distance":100,"includeMatches":true,"findAllMatches":false,"minMatchCharLength":1,"isCaseSensitive":false,"ignoreDiacritics":true,"ignoreLocation":true},
+      "searchOptions": {"limit":5},
+      "expected": [
+        {"position":0,"id":"1"},
+        {"position":1,"id":"2"},
+        {"position":2,"id":"3"},
+        {"position":3,"id":"4"},
+        {"position":4,"id":"5"}
+      ]
+    }
+  ]
+}
