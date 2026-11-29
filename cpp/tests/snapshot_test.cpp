@@ -24,6 +24,8 @@ TEST_CASE("snapshot layout for the five-contact mini-corpus matches PRZEWODNIK 6
   const auto snap = freak::build_snapshot({"1", "2", "3", "4", "5"}, keys, columns);
 
   REQUIRE(snap != nullptr);
+  CHECK_FALSE(snap->normalize_options.is_case_sensitive);
+  CHECK(snap->normalize_options.ignore_diacritics);
   CHECK(snap->record_count() == 5u);
   REQUIRE(snap->key_count() == 2u);
   CHECK(snap->keys[0].name == "name");
@@ -89,6 +91,25 @@ TEST_CASE("snapshot normalizes weights by keys, skips blank fields, and validate
   CHECK(freak::build_snapshot({}, two_keys, Cols{{}, {}})->field_count() == 0u);
   CHECK(freak::build_snapshot({"1", "2"}, Keys{}, Cols{})->record_count() == 2u);
 
+  const freak::NormalizeOptions custom_opts{true, true};
+  const auto all_empty_fields = freak::build_snapshot(
+      {"1", "2"}, two_keys, Cols{{"   ", "\xCC\x81"}, {"", "\xCC\x80\xCC\x82"}}, custom_opts);
+  REQUIRE(all_empty_fields != nullptr);
+  CHECK(all_empty_fields->normalize_options.is_case_sensitive);
+  CHECK(all_empty_fields->normalize_options.ignore_diacritics);
+  CHECK(all_empty_fields->record_count() == 2u);
+  REQUIRE(all_empty_fields->key_count() == 2u);
+  CHECK(all_empty_fields->keys[0].weight == doctest::Approx(2.0 / 3.0).epsilon(1e-12));
+  CHECK(all_empty_fields->keys[1].weight == doctest::Approx(1.0 / 3.0).epsilon(1e-12));
+  CHECK(all_empty_fields->field_count() == 0u);
+  CHECK(all_empty_fields->fields.capacity() == 0u);
+  CHECK(all_empty_fields->blob.capacity() == 0u);
+  CHECK(all_empty_fields->index_maps.capacity() == 0u);
+
+  const auto empty_ids = freak::build_snapshot({}, two_keys, Cols{{}, {}}, {true, false});
+  CHECK(empty_ids->normalize_options.is_case_sensitive);
+  CHECK_FALSE(empty_ids->normalize_options.ignore_diacritics);
+
   const double nan = std::numeric_limits<double>::quiet_NaN();
   const double inf = std::numeric_limits<double>::infinity();
   CHECK_THROWS_AS(freak::build_snapshot({"1"}, two_keys, Cols{{"only_one"}}), std::invalid_argument);
@@ -127,19 +148,31 @@ TEST_CASE("snapshot stores index maps only for non-identity fields") {
   CHECK(snap->index_maps.size() == snap->index_maps.capacity());
 
   const auto raw = freak::build_snapshot({"0"}, keys, Cols{{"Stra\xC3\x9F" "e"}}, {true, false});
+  CHECK(raw->normalize_options.is_case_sensitive);
+  CHECK_FALSE(raw->normalize_options.ignore_diacritics);
   CHECK(raw->field_text(0) == u"Stra\u00DFe");
   CHECK(raw->index_maps.empty());
 }
 
 TEST_CASE("SnapshotSlot preserves reader lifetime across concurrent swaps under TSan") {
+  freak::SnapshotSlot empty_slot;
+  CHECK(empty_slot.load() == nullptr);
+  empty_slot.store(nullptr);
+  CHECK(empty_slot.load() == nullptr);
+
   const Keys keys = {{"name", 1.0}, {"email", 0.5}};
   freak::SnapshotSlot slot(freak::build_snapshot({"1"}, keys, Cols{{"John Smith"}, {"john@x.com"}}));
 
   auto held = slot.load();
   REQUIRE(held != nullptr);
-  slot.store(freak::build_snapshot({"2", "3"}, keys, Cols{{"Jon", "Stra\xC3\x9F" "e"}, {"a@b", "c@d"}}));
+  slot.store(nullptr);
+  CHECK(slot.load() == nullptr);
   CHECK(held->record_count() == 1u);
   CHECK(held->field_text(0) == u"john smith");
+  CHECK(held.use_count() == 1);
+
+  slot.store(freak::build_snapshot({"2", "3"}, keys, Cols{{"Jon", "Stra\xC3\x9F" "e"}, {"a@b", "c@d"}}));
+  CHECK(held->record_count() == 1u);
   CHECK(held.use_count() == 1);
   held.reset();
 
@@ -164,6 +197,10 @@ TEST_CASE("SnapshotSlot preserves reader lifetime across concurrent swaps under 
   for (int w = 0; w < 2; ++w) {
     writers.emplace_back([&, w]() {
       for (int iter = 0; iter < 300; ++iter) {
+        if (iter % 19 == 18) {
+          slot.store(nullptr);
+          continue;
+        }
         const std::size_t n = static_cast<std::size_t>((iter % 7) + 1);
         std::vector<std::string> ids(n, std::to_string(w * 1000 + iter));
         std::vector<std::string> names(n, (iter % 2 == 0) ? "Stra\xC3\x9F" "e M\xC3\xBCller" : "Jos\xC3\xA9");

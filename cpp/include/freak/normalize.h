@@ -44,7 +44,7 @@ NormalizeStats normalize_utf8_with_map_into(
     std::vector<std::uint32_t>& out_index_map);
 
 NormalizedMeasure measure_normalized_utf8(
-    std::string_view utf8, NormalizeOptions options = {}) noexcept;
+    std::string_view utf8, NormalizeOptions options = {});
 NormalizeStats append_normalized_utf8(
     std::string_view utf8,
     NormalizeOptions options,

@@ -120,3 +120,37 @@ TEST_CASE("40k-record snapshot builds without buffer reallocation") {
   // 1 make_shared + 1 keys + 1 fields + 1 blob + 1 index_maps = 5 allocations total.
   CHECK(allocations <= 5u);
 }
+
+TEST_CASE("40k-record snapshot with identity maps omits index_maps allocation") {
+  constexpr std::size_t kRecords = 40000;
+  const std::array<const char*, 5> names = {
+      "John Smith", "Jon Snow", "Johannes Berg", "Jos\xC3\xA9 Garc\xC3\xAD" "a", "Smith & Co"};
+  const std::array<const char*, 5> emails = {
+      "john@x.com", "js@night.org", "hannes@x.com", "jose@x.com", "office@smith.com"};
+
+  const std::vector<freak::KeySpec> keys = {{"name", 1.0}, {"email", 0.5}};
+  std::vector<std::string> ids;
+  std::vector<std::vector<std::string>> cols(2);
+  ids.reserve(kRecords);
+  cols[0].reserve(kRecords);
+  cols[1].reserve(kRecords);
+  for (std::size_t i = 0; i < kRecords; ++i) {
+    ids.push_back(std::to_string(i));
+    cols[0].emplace_back(names[i % names.size()]);
+    cols[1].emplace_back(emails[i % emails.size()]);
+  }
+
+  const std::size_t before = g_allocations;
+  const auto snap = freak::build_snapshot(std::move(ids), keys, cols);
+  const std::size_t allocations = g_allocations - before;
+
+  REQUIRE(snap != nullptr);
+  CHECK(snap->record_count() == kRecords);
+  CHECK(snap->field_count() == kRecords * 2u);
+  CHECK(snap->blob.size() == snap->blob.capacity());
+  CHECK(snap->fields.size() == snap->fields.capacity());
+  CHECK(snap->index_maps.empty());
+  CHECK(snap->index_maps.capacity() == 0u);
+  // 1 make_shared + 1 keys + 1 fields + 1 blob = 4 allocations total.
+  CHECK(allocations <= 4u);
+}

@@ -1,6 +1,8 @@
 #include <freak/normalize.h>
 
 #include <cmath>
+#include <limits>
+#include <stdexcept>
 
 #include "normalize_tables.h"
 
@@ -27,8 +29,10 @@ NormalizeStats normalize_impl(
     std::string_view utf8,
     NormalizeOptions options,
     UnitContainer& out_units,
-    std::vector<std::uint32_t>* out_index_map) noexcept(!kReset && !kTrackMap &&
-                                                         noexcept(out_units.push_back(char16_t{}))) {
+    std::vector<std::uint32_t>* out_index_map) {
+  if (utf8.size() > std::numeric_limits<std::uint32_t>::max()) {
+    throw std::length_error("UTF-8 input length exceeds uint32_t range");
+  }
   if constexpr (kReset) {
     out_units.clear();
     if (out_units.capacity() < utf8.size()) out_units.reserve(utf8.size());
@@ -141,7 +145,7 @@ NormalizeStats normalize_utf8_with_map_into(
 }
 
 NormalizedMeasure measure_normalized_utf8(
-    std::string_view utf8, NormalizeOptions options) noexcept {
+    std::string_view utf8, NormalizeOptions options) {
   CountingUnits counter;
   const NormalizeStats stats = normalize_impl<false, false>(utf8, options, counter, nullptr);
   return NormalizedMeasure{counter.size, stats.source_utf16_length, stats.is_identity_map};

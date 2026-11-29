@@ -97,8 +97,12 @@ TEST_CASE("normalize and field norm match all multi-character strings in normali
           res.at("ignoreDiacritics").get<bool>(),
       };
       const auto mapped = freak::normalize_utf8_with_map(input, opts);
+      const auto measured = freak::measure_normalized_utf8(input, opts);
       CHECK(mapped.text == json_utf16_units(res.at("utf16")));
       CHECK(mapped.source_utf16_length == expected_src_len);
+      CHECK(measured.normalized_length == mapped.text.size());
+      CHECK(measured.source_utf16_length == mapped.source_utf16_length);
+      CHECK(measured.is_identity_map == mapped.is_identity_map);
       REQUIRE(mapped.index_map.size() == mapped.text.size());
 
       bool manual_identity = (mapped.text.size() == mapped.source_utf16_length);
@@ -170,4 +174,21 @@ TEST_CASE("field norm counts tokens on original text and scratch buffers do not 
   CHECK(scratch.data() == initial_ptr);
   CHECK(scratch.capacity() == initial_cap);
   CHECK(std::u16string(scratch.begin(), scratch.end()) == u"strasse jose garcia");
+
+  std::vector<char16_t> blob;
+  std::vector<std::uint32_t> maps;
+  blob.reserve(17);
+  maps.reserve(7);
+  const char16_t* initial_blob_ptr = blob.data();
+  const std::uint32_t* initial_maps_ptr = maps.data();
+  const auto s0 = freak::append_normalized_utf8("John Smith", {}, blob, nullptr);
+  const auto s1 = freak::append_normalized_utf8("Stra\xC3\x9F" "e", {}, blob, &maps);
+  CHECK(blob.data() == initial_blob_ptr);
+  CHECK(maps.data() == initial_maps_ptr);
+  CHECK(s0.source_utf16_length == 10u);
+  CHECK(s0.is_identity_map);
+  CHECK(s1.source_utf16_length == 6u);
+  CHECK_FALSE(s1.is_identity_map);
+  CHECK(std::u16string_view(blob.data(), blob.size()) == u"john smithstrasse");
+  CHECK(maps == std::vector<std::uint32_t>{0, 1, 2, 3, 4, 4, 5});
 }
