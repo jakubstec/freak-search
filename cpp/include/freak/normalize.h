@@ -20,6 +20,12 @@ struct NormalizeStats {
   bool is_identity_map = true;
 };
 
+struct NormalizedMeasure {
+  std::size_t normalized_length = 0;
+  std::uint32_t source_utf16_length = 0;
+  bool is_identity_map = true;
+};
+
 struct NormalizedField {
   std::u16string text;
   std::vector<std::uint32_t> index_map;
@@ -36,6 +42,14 @@ NormalizeStats normalize_utf8_with_map_into(
     NormalizeOptions options,
     std::vector<char16_t>& out_units,
     std::vector<std::uint32_t>& out_index_map);
+
+NormalizedMeasure measure_normalized_utf8(
+    std::string_view utf8, NormalizeOptions options = {}) noexcept;
+NormalizeStats append_normalized_utf8(
+    std::string_view utf8,
+    NormalizeOptions options,
+    std::vector<char16_t>& out_units,
+    std::vector<std::uint32_t>* out_index_map = nullptr);
 
 std::u16string normalize_utf8(std::string_view utf8, NormalizeOptions options = {});
 NormalizedField normalize_utf8_with_map(std::string_view utf8, NormalizeOptions options = {});
