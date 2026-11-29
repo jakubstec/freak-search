@@ -53,6 +53,7 @@ elseif(NOT FREAK_SANITIZE STREQUAL "none")
 endif()
 
 add_library(freak_core STATIC
+  src/bitap.cpp
   src/normalize.cpp
   src/version.cpp
 )
@@ -98,6 +99,7 @@ if(FREAK_BUILD_TESTS)
   FetchContent_MakeAvailable(nlohmann_json)
 
   add_executable(freak_tests
+    tests/bitap_core_test.cpp
     tests/normalize_test.cpp
     tests/test_main.cpp
     tests/smoke_test.cpp
