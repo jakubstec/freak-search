@@ -1,38 +1,14 @@
-#include <doctest/doctest.h>
-#include <nlohmann/json.hpp>
+#include "bitap_fixture.h"
 
-#include <freak/bitap.h>
-#include <freak/normalize.h>
-
-#include <fstream>
 #include <string>
 #include <string_view>
 #include <vector>
 
 namespace {
 
-nlohmann::json load_bitap_fixture() {
-  std::ifstream file(std::string(FREAK_FIXTURES_DIR) + "/bitap.json", std::ios::binary);
-  REQUIRE(file.good());
-  return nlohmann::json::parse(file);
-}
-
-freak::BitapOptions options_from_fixture(const nlohmann::json& options) {
-  freak::BitapOptions out;
-  out.location = options.at("location").get<std::uint32_t>();
-  out.threshold = options.at("threshold").get<double>();
-  out.distance = options.at("distance").get<std::uint32_t>();
-  out.ignore_location = options.at("ignoreLocation").get<bool>();
-  out.find_all_matches = options.at("findAllMatches").get<bool>();
-  return out;
-}
-
-freak::NormalizeOptions normalize_from_fixture(const nlohmann::json& options) {
-  return {
-      options.at("isCaseSensitive").get<bool>(),
-      options.at("ignoreDiacritics").get<bool>(),
-  };
-}
+using freak_test::load_bitap_fixture;
+using freak_test::normalize_from_fixture;
+using freak_test::options_from_fixture;
 
 bool include_core_case(const nlohmann::json& entry) {
   const std::string& id = entry.at("id").get_ref<const std::string&>();

@@ -100,6 +100,7 @@ if(FREAK_BUILD_TESTS)
 
   add_executable(freak_tests
     tests/bitap_core_test.cpp
+    tests/bitap_matches_test.cpp
     tests/normalize_test.cpp
     tests/test_main.cpp
     tests/smoke_test.cpp
