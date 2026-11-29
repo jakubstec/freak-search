@@ -79,6 +79,7 @@ const C64_A = 'aaaaabbbbbcccccdddddeeeeefffff00';
 const C64_B = 'ggggghhhhhiiiiijjjjjkkkkklllll11';
 const P64 = `${C64_A}${C64_B}`;
 const P65 = `${P32}${P32}z`;
+const SPARSE_B = 'gxgxgxhxhxhxixixjxjxkxkxlxlx1x1';
 
 const BITAP_CASE_SPECS = [
   // Single-chunk score-only matching (pattern <= 32, includeMatches: false)
@@ -209,6 +210,12 @@ const BITAP_CASE_SPECS = [
   ['chunk64_reversed_adjacent_sorted_and_merged', P64, `xx${C64_B}${C64_A}yy`, opts({ threshold: 0.2 })],
   ['chunk65_three_chunks_matches', P65, `prefix_${P65}_suffix`, opts()],
   ['chunk65_three_chunks_loc_false', P65, `prefix_${P65}_suffix`, opts({ ignoreLocation: false })],
+
+  // Multi-chunk minMatchCharLength: a dropped chunk still adds its score to the average
+  ['chunk64_minlen2_drops_sparse_chunk', P64, `${C64_A}__${SPARSE_B}`, opts({ minMatchCharLength: 2 })],
+  ['chunk64_minlen2_drops_sparse_chunk_score_only', P64, `${C64_A}__${SPARSE_B}`, scoreOnly({ minMatchCharLength: 2 })],
+  ['chunk64_minlen2_drops_sparse_chunk_loc_false', P64, `${C64_A}__${SPARSE_B}`, opts({ minMatchCharLength: 2, ignoreLocation: false, distance: 1000 })],
+  ['chunk40_minlen33_drops_every_chunk', P40, `${P40.slice(0, 32)}________`, opts({ minMatchCharLength: 33 })],
 ];
 
 export function buildNormalizeFixture() {
