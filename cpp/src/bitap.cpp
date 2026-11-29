@@ -11,10 +11,33 @@ constexpr std::size_t kMaxPatternLen = 32;
 // Keeps `pattern_len + text_len` and `finish + 2` within int32 range.
 constexpr std::size_t kMaxTextLen = static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max() / 2);
 
+void convert_mask_to_indices(
+    const std::vector<std::uint8_t>& mask, std::size_t min_len, std::vector<MatchRange>& out) {
+  out.clear();
+  std::size_t start = 0;
+  bool open = false;
+  for (std::size_t i = 0; i < mask.size(); ++i) {
+    if (mask[i] != 0u && !open) {
+      start = i;
+      open = true;
+    } else if (mask[i] == 0u && open) {
+      if (i - start >= min_len) {
+        out.push_back({static_cast<std::uint32_t>(start), static_cast<std::uint32_t>(i - 1u)});
+      }
+      open = false;
+    }
+  }
+  if (open && mask.size() - start >= min_len) {
+    out.push_back({static_cast<std::uint32_t>(start), static_cast<std::uint32_t>(mask.size() - 1u)});
+  }
+}
+
 }  // namespace
 
 BitapSearcher::BitapSearcher(std::u16string pattern, BitapOptions options)
     : pattern_(std::move(pattern)), options_(options) {
+  // fuse accepts 0 and reports `[[0, -1]]` for an empty field, which `MatchRange` cannot hold.
+  options_.min_match_char_length = std::max(1u, options_.min_match_char_length);
   if (pattern_.empty() || pattern_.size() > kMaxPatternLen) return;
 
   for (std::size_t i = 0; i < pattern_.size(); ++i) {
@@ -73,9 +96,25 @@ std::int32_t BitapSearcher::index_of(
 
 BitapResult BitapSearcher::search_in(std::u16string_view text, BitapScratch& scratch) const {
   BitapResult result{};
+  scratch.indices.clear();
+
+  if (text == std::u16string_view(pattern_)) {
+    if (text.empty() || text.size() < options_.min_match_char_length) return result;
+    result.is_match = true;
+    result.score = 0.0;
+    if (options_.include_matches) {
+      scratch.indices.push_back({0u, static_cast<std::uint32_t>(text.size() - 1u)});
+      result.indices = scratch.indices;
+    }
+    return result;
+  }
+
   if (!is_valid_) return result;
 
   if (text.size() > kMaxTextLen) return result;
+
+  const bool compute_matches = options_.min_match_char_length > 1u || options_.include_matches;
+  if (compute_matches) scratch.match_mask.assign(text.size(), 0u);
 
   const std::int32_t pattern_len = static_cast<std::int32_t>(pattern_.size());
   const std::int32_t text_len = static_cast<std::int32_t>(text.size());
@@ -91,9 +130,13 @@ BitapResult BitapSearcher::search_in(std::u16string_view text, BitapScratch& scr
     const double score = calculate_score(0u, static_cast<std::uint32_t>(index), expected_location_u32);
     current_threshold = std::min(current_threshold, score);
     best_location = index + pattern_len;
+    if (compute_matches) {
+      std::fill_n(scratch.match_mask.begin() + index, pattern_len, std::uint8_t{1});
+    }
   }
 
   std::int32_t final_location = -1;
+  std::int32_t best_errors = 0;
   double final_score = 1.0;
   std::int32_t bin_max = pattern_len + text_len;
   const std::uint32_t match_mask = 1u << static_cast<std::uint32_t>(pattern_len - 1);
@@ -153,6 +196,7 @@ BitapResult BitapSearcher::search_in(std::u16string_view text, BitapScratch& scr
         if (final_score <= current_threshold) {
           current_threshold = final_score;
           final_location = current_location;
+          best_errors = errors;
           if (final_location <= expected_location) break;
           start = std::max(1, 2 * expected_location - final_location);
         }
@@ -169,10 +213,23 @@ BitapResult BitapSearcher::search_in(std::u16string_view text, BitapScratch& scr
     scratch.last_bit_arr.swap(scratch.bit_arr);
   }
 
-  if (final_location >= 0) {
-    result.is_match = true;
-    result.score = std::max(0.001, final_score);
+  if (final_location < 0) return result;
+
+  if (compute_matches) {
+    const std::int32_t match_end = std::min(text_len - 1, final_location + pattern_len - 1 + best_errors);
+    for (std::int32_t k = final_location; k <= match_end; ++k) {
+      if (char_match_mask(text[static_cast<std::size_t>(k)]) != 0u) {
+        scratch.match_mask[static_cast<std::size_t>(k)] = 1u;
+      }
+    }
+    convert_mask_to_indices(scratch.match_mask, options_.min_match_char_length, scratch.indices);
+    // fuse drops a match whose ranges are all shorter than `minMatchCharLength`.
+    if (scratch.indices.empty()) return result;
+    if (options_.include_matches) result.indices = scratch.indices;
   }
+
+  result.is_match = true;
+  result.score = std::max(0.001, final_score);
   return result;
 }
 
