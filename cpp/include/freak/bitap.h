@@ -47,7 +47,7 @@ class BitapSearcher {
  public:
   BitapSearcher(std::u16string pattern, BitapOptions options = {});
 
-  bool is_valid() const noexcept { return is_valid_; }
+  bool is_valid() const noexcept { return !chunks_.empty(); }
 
   BitapResult search_in(std::u16string_view text, BitapScratch& scratch) const;
 
@@ -57,17 +57,34 @@ class BitapSearcher {
     std::uint32_t mask = 0;
   };
 
-  std::uint32_t char_match_mask(char16_t unit) const noexcept;
+  // Patterns longer than 32 units are split like fuse: 32-unit chunks, the last one
+  // covering the final 32 units and overlapping its predecessor.
+  struct Chunk {
+    std::size_t start = 0;
+    std::size_t length = 0;
+    std::array<std::uint32_t, 256> latin_mask{};
+    std::array<UnitMask, 32> high_mask{};
+    std::uint8_t high_mask_count = 0;
+  };
+
+  struct ChunkResult {
+    bool is_match = false;
+    double score = 1.0;
+  };
+
+  static std::uint32_t char_match_mask(const Chunk& chunk, char16_t unit) noexcept;
   double calculate_score(
-      std::uint32_t errors, std::uint32_t current_location, std::uint32_t expected_location) const noexcept;
+      std::uint32_t errors,
+      std::uint32_t pattern_len,
+      std::uint32_t current_location,
+      std::uint32_t expected_location) const noexcept;
   std::int32_t index_of(std::u16string_view text, std::u16string_view needle, std::size_t from) const;
+  void add_chunk(std::size_t start, std::size_t length);
+  ChunkResult search_chunk(const Chunk& chunk, std::u16string_view text, BitapScratch& scratch) const;
 
   std::u16string pattern_;
   BitapOptions options_{};
-  std::array<std::uint32_t, 256> latin_mask_{};
-  std::array<UnitMask, 32> high_mask_{};
-  std::uint8_t high_mask_count_ = 0;
-  bool is_valid_ = false;
+  std::vector<Chunk> chunks_;
 };
 
 }  // namespace freak

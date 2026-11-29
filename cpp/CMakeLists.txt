@@ -99,6 +99,7 @@ if(FREAK_BUILD_TESTS)
   FetchContent_MakeAvailable(nlohmann_json)
 
   add_executable(freak_tests
+    tests/bitap_chunks_test.cpp
     tests/bitap_core_test.cpp
     tests/bitap_matches_test.cpp
     tests/normalize_test.cpp
