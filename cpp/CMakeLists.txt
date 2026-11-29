@@ -53,6 +53,7 @@ elseif(NOT FREAK_SANITIZE STREQUAL "none")
 endif()
 
 add_library(freak_core STATIC
+  src/bitap.cpp
   src/normalize.cpp
   src/version.cpp
 )
@@ -98,6 +99,7 @@ if(FREAK_BUILD_TESTS)
   FetchContent_MakeAvailable(nlohmann_json)
 
   add_executable(freak_tests
+    tests/bitap_core_test.cpp
     tests/normalize_test.cpp
     tests/test_main.cpp
     tests/smoke_test.cpp
@@ -114,4 +116,15 @@ if(FREAK_BUILD_TESTS)
   )
 
   add_test(NAME freak_tests COMMAND freak_tests)
+
+  # Separate binary: it replaces global operator new to count allocations.
+  add_executable(freak_bitap_alloc_test tests/bitap_alloc_test.cpp)
+  set_target_properties(freak_bitap_alloc_test PROPERTIES CXX_EXTENSIONS OFF)
+  target_link_libraries(freak_bitap_alloc_test PRIVATE
+    freak_core
+    freak_flags
+    doctest::doctest
+  )
+
+  add_test(NAME bitap_alloc COMMAND freak_bitap_alloc_test)
 endif()
