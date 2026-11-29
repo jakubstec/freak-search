@@ -53,6 +53,8 @@ export const DEFAULT_BITAP_OPTIONS = Object.freeze({
   ignoreLocation: true,
 });
 
+export const DEFAULT_SEARCH_OPTIONS = DEFAULT_BITAP_OPTIONS;
+
 function toUtf16Units(str) {
   const units = new Array(str.length);
   for (let i = 0; i < str.length; i += 1) {
@@ -69,7 +71,13 @@ export function fuseFieldNorm(text) {
   return new Fuse([], {}).getIndex().norm.get(text);
 }
 
-const opts = (overrides = {}) => ({ ...DEFAULT_BITAP_OPTIONS, ...overrides });
+const VALID_SEARCH_OPT_KEYS = new Set(['limit', 'maxScore']);
+const opts = (overrides = {}) => {
+  for (const key of Object.keys(overrides)) {
+    if (!Object.hasOwn(DEFAULT_BITAP_OPTIONS, key)) throw new Error(`Unknown option override: ${key}`);
+  }
+  return { ...DEFAULT_BITAP_OPTIONS, ...overrides };
+};
 const scoreOnly = (overrides = {}) => opts({ includeMatches: false, ...overrides });
 
 const P32 = 'abcdefghijklmnopqrstuvwxyz012345';
@@ -260,6 +268,280 @@ export function buildBitapFixture() {
   return { generator: 'tools/fixtures/generate.mjs', fuseVersion: Fuse.version, defaultOptions: DEFAULT_BITAP_OPTIONS, cases };
 }
 
+const CONTACT_FIRST = [
+  'John', 'Jane', 'Michael', 'Sarah', 'David', 'Emily', 'Robert', 'Lisa',
+  'William', 'Mary', 'James', 'Patricia', 'Richard', 'Jennifer', 'Thomas', 'Linda',
+  'Charles', 'Barbara', 'Joseph', 'Elizabeth', 'José', 'François', 'Müller', 'Łukasz',
+];
+
+const CONTACT_LAST = [
+  'Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', 'Miller', 'Davis',
+  'Rodriguez', 'Martinez', 'Hernandez', 'Lopez', 'Gonzalez', 'Wilson', 'Anderson', 'Thomas',
+  'Taylor', 'Moore', 'Jackson', 'Martin', 'Lee', 'Perez', 'Thompson', 'White',
+];
+
+export const CONTACT_KEYS = Object.freeze([{ name: 'name', weight: 1 }, { name: 'email', weight: 0.5 }].map(Object.freeze));
+
+export const STANDARD_SEARCH_QUERIES = Object.freeze([
+  ['exact_john_smith', 'John Smith'], ['typo_jhon', 'jhon'], ['prefix_joh', 'joh'],
+  ['two_word_john_sm', 'john sm'], ['miss_zzzznotfound', 'zzzznotfound'], ['ascii_jose', 'jose'],
+  ['accent_jose', 'josé'], ['ascii_francois', 'francois'], ['ascii_muller', 'muller'],
+  ['ascii_lukasz', 'lukasz'], ['stroked_lukasz', 'łukasz'],
+]);
+
+export function mulberry32(seed) {
+  let state = seed >>> 0;
+  return function next() {
+    let t = (state = (state + 0x6d2b79f5) >>> 0);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const toSlugPart = (part) => part.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+export function generateContacts(count, seed = 42) {
+  const rand = mulberry32(seed);
+  const contacts = new Array(count);
+  for (let i = 0; i < count; i += 1) {
+    const first = CONTACT_FIRST[Math.floor(rand() * CONTACT_FIRST.length)];
+    const last = CONTACT_LAST[Math.floor(rand() * CONTACT_LAST.length)];
+    const slug = `${first}.${last}`.toLowerCase().replace(/[^a-z0-9.]/g, '');
+    contacts[i] = { id: String(i + 1), name: `${first} ${last}`, email: `${slug}${i}@example.com` };
+  }
+  return contacts;
+}
+
+function buildGeneratedCorpus(id, count, seed = 42) {
+  const docs = generateContacts(count, seed);
+  return {
+    id,
+    kind: 'generated',
+    keys: CONTACT_KEYS,
+    generator: {
+      algorithm: 'mulberry32',
+      seed,
+      count,
+      idTemplate: '{indexPlusOne}',
+      nameTemplate: '{first.name} {last.name}',
+      emailTemplate: '{first.slug}.{last.slug}{index}@example.com',
+      first: CONTACT_FIRST.map((name) => ({ name, slug: toSlugPart(name) })),
+      last: CONTACT_LAST.map((name) => ({ name, slug: toSlugPart(name) })),
+    },
+    sample: (count <= 6
+      ? Array.from({ length: count }, (_, index) => index)
+      : [0, 1, 2, count - 3, count - 2, count - 1]
+    ).map((index) => ({ index, document: docs[index] })),
+  };
+}
+
+export function materializeCorpus(corpus) {
+  if (corpus.kind === 'inline') return corpus.documents;
+  const { seed, count, first, last } = corpus.generator;
+  const rand = mulberry32(seed);
+  const docs = new Array(count);
+  for (let i = 0; i < count; i += 1) {
+    const f = first[Math.floor(rand() * first.length)];
+    const l = last[Math.floor(rand() * last.length)];
+    docs[i] = { id: String(i + 1), name: `${f.name} ${l.name}`, email: `${f.slug}.${l.slug}${i}@example.com` };
+  }
+  return docs;
+}
+
+const MINI_DOCS = [
+  { id: '1', name: 'John Smith', email: 'john@x.com' },
+  { id: '2', name: 'Jon Snow', email: 'js@night.org' },
+  { id: '3', name: 'Johannes Berg', email: 'hannes@x.com' },
+  { id: '4', name: 'José García', email: 'jose@x.com' },
+  { id: '5', name: 'Smith & Co', email: 'office@smith.com' },
+];
+
+const TIES_DOCS = [
+  { id: '10', name: 'John Doe', email: 'u1@x.ir' },
+  { id: '9', name: 'Jon Poe', email: 'u2@x.ir' },
+  { id: '2', name: 'John Doe', email: 'u3@x.ir' },
+  { id: '3', name: 'Zac Wu', email: 'u4@x.ir' },
+  { id: '20', name: 'John Doe', email: 'u5@x.ir' },
+  { id: '1', name: 'Jon Poe', email: 'u6@x.ir' },
+  { id: '11', name: 'Jon Poe', email: 'u7@x.ir' },
+  { id: '100', name: 'John Doe', email: 'u8@x.ir' },
+];
+
+const STRASSE_MULLER_DOCS = [
+  { id: 'sm-1', name: 'Straße Müller', email: 'muller@berlin.de' },
+  { id: 'sm-2', name: 'Jose\u0301 Garci\u0301a', email: 'garcia@madrid.es' },
+  { id: 'sm-3', name: 'Łukasz Żółć', email: 'lukasz@krakow.pl' },
+  { id: 'sm-4', name: 'François Cœur', email: 'coeur@lyon.fr' },
+  { id: 'sm-5', name: 'Search 🔍 icon', email: 'find@icons.dev' },
+  { id: 'sm-6', name: 'Lock 🔒 icon', email: 'lock@icons.dev' },
+  { id: 'sm-7', name: 'Empty Email', email: '' },
+  { id: 'sm-8', name: '   ', email: 'blank-name@icons.dev' },
+  { id: 'sm-9', name: '\u0301', email: 'combining-name@icons.dev' },
+  { id: 'sm-10', name: '   ', email: '\u0301' },
+  { id: 'sm-11', name: 'jo', email: 'hn@x.com' },
+  { id: 'sm-12', name: 'hn@y.com', email: 'zz@y.com' },
+  { id: 'sm-13', name: `prefix_${P40}_suffix`, email: 'long@chunk.dev' },
+  { id: 'sm-14', name: 'Jose\u0301 Straße', email: 'net-equal@berlin.de' },
+  { id: 'sm-15', name: 'Alan \u0301 Kulp' },
+  { id: 'sm-16', name: 'Alan  Kulp' },
+];
+
+const THREE_KEYS_DOCS = [
+  { id: 'tk-1', title: 'Senior Engineer', company: 'Acme', notes: 'platform team' },
+  { id: 'tk-2', title: 'Platform Lead', company: 'Acme', notes: 'senior mentor' },
+  { id: 'tk-3', title: 'Product Designer', company: 'Senior Studio', notes: 'mobile ui' },
+  { id: 'tk-4', title: 'Senior Architect', company: 'Senior Labs', notes: 'senior advisor' },
+  { id: 'tk-5', title: 'Acme', company: 'Orbit', notes: 'ops' },
+  { id: 'tk-6', title: 'Acme', company: 'Acme', notes: 'ops' },
+];
+
+const SINGLE_KEY_DOCS = [
+  { id: 'sk-1', name: 'john' },
+  { id: 'sk-2', name: 'jon' },
+  { id: 'sk-3', name: 'jo' },
+];
+
+const SEARCH_CASE_SPECS = [
+  // Mini corpus: baseline rankings, limits, maxScore, empty/blank/combining queries, and option overrides
+  ['mini_jhon', 'mini', 'jhon'],
+  ['mini_jose', 'mini', 'jose'],
+  ['mini_smith', 'mini', 'smith'],
+  ['mini_exact_field', 'mini', 'John Smith'],
+  ['mini_miss', 'mini', 'zzzznotfound'],
+  ['mini_jhon_limit_0', 'mini', 'jhon', {}, { limit: 0 }],
+  ['mini_jhon_limit_1', 'mini', 'jhon', {}, { limit: 1 }],
+  ['mini_jhon_limit_2', 'mini', 'jhon', {}, { limit: 2 }],
+  ['mini_jhon_limit_5', 'mini', 'jhon', {}, { limit: 5 }],
+  ['mini_smith_max_score_0_1', 'mini', 'smith', {}, { maxScore: 0.1 }],
+  ['mini_smith_max_score_and_limit', 'mini', 'smith', {}, { limit: 1, maxScore: 0.1 }],
+  ['mini_exact_max_score_0', 'mini', 'John Smith', {}, { maxScore: 0 }],
+  ['mini_exact_max_score_1e_6', 'mini', 'John Smith', {}, { maxScore: 1e-6 }],
+  ['mini_empty_no_limit', 'mini', ''],
+  ['mini_empty_limit_2', 'mini', '', {}, { limit: 2 }],
+  ['mini_empty_limit_0', 'mini', '', {}, { limit: 0 }],
+  ['mini_empty_with_max_score', 'mini', '', {}, { limit: 2, maxScore: 0.1 }],
+  ['mini_whitespace_no_limit', 'mini', '   \t\n'],
+  ['mini_whitespace_limit_3', 'mini', '   \t\n', {}, { limit: 3 }],
+  ['mini_whitespace_with_max_score', 'mini', '   \t\n', {}, { limit: 2, maxScore: 0 }],
+  ['mini_unicode_whitespace_limit_2', 'mini', '\u00A0\u2003\u3000\uFEFF', {}, { limit: 2 }],
+  ['mini_combining_acute_query', 'mini', '\u0301'],
+  ['mini_include_matches_false', 'mini', 'jhon', { includeMatches: false }],
+  ['mini_ignore_location_false', 'mini', 'smith', { ignoreLocation: false }],
+  ['mini_ignore_diacritics_false', 'mini', 'jose', { ignoreDiacritics: false }],
+  ['mini_case_sensitive_true', 'mini', 'John', { isCaseSensitive: true }],
+  ['mini_min_match_char_length_2', 'mini', 'jhon', { minMatchCharLength: 2 }],
+  ['mini_strict_threshold', 'mini', 'jhon', { threshold: 0.3 }],
+
+  // Ties corpus: equal-score records with non-monotonic string/numeric IDs, with and without limit
+  ['ties_jhon_no_limit', 'ties', 'jhon'],
+  ['ties_jhon_limit_2', 'ties', 'jhon', {}, { limit: 2 }],
+  ['ties_jhon_limit_5', 'ties', 'jhon', {}, { limit: 5 }],
+  ['ties_exact_field_zero_score', 'ties', 'john doe'],
+  ['ties_exact_field_limit_2', 'ties', 'john doe', {}, { limit: 2 }],
+
+  // Normalization length changes, surrogates, blank/combining fields, multi-chunk, and adjacent-field bounds
+  ['strasse_muller_query_muller', 'strasse_muller', 'muller'],
+  ['strasse_muller_query_strasse', 'strasse_muller', 'straße'],
+  ['strasse_muller_query_garcia_nfd', 'strasse_muller', 'garcia'],
+  ['strasse_muller_query_lukasz', 'strasse_muller', 'lukasz'],
+  ['strasse_muller_query_coeur', 'strasse_muller', 'cœur'],
+  ['strasse_muller_surrogate_magnifier', 'strasse_muller', '🔍', { threshold: 0.4 }],
+  ['strasse_muller_boundary_bleed_default', 'strasse_muller', 'john'],
+  ['strasse_muller_boundary_bleed_strict', 'strasse_muller', 'john', { threshold: 0.4 }],
+  ['strasse_muller_long_pattern_chunk40', 'strasse_muller', P40, { threshold: 0.2 }],
+  ['strasse_muller_original_norm_and_missing_key', 'strasse_muller', 'kulp'],
+  ['strasse_muller_combining_query', 'strasse_muller', '\u0301'],
+  ['strasse_muller_combining_keep_diacritics', 'strasse_muller', '\u0301', { ignoreDiacritics: false }],
+  ['strasse_muller_empty_query', 'strasse_muller', ''],
+
+  // Empty corpus, single-key corpus (exact binary 0.25 / 0.5 scores for score === maxScore), and three weighted keys
+  ['empty_corpus_nonempty_query', 'empty_corpus', 'jhon'],
+  ['empty_corpus_empty_query', 'empty_corpus', ''],
+  ['single_key_max_score_exact_0_5', 'single_key', 'john', {}, { maxScore: 0.5 }],
+  ['single_key_max_score_exact_0_25', 'single_key', 'john', {}, { maxScore: 0.25 }],
+  ['three_keys_senior', 'three_keys', 'senior'],
+  ['three_keys_platform_lead', 'three_keys', 'platform', { includeMatches: false }],
+  ['three_keys_exact_zero_score_weights', 'three_keys', 'acme', { threshold: 0.3 }],
+
+  // Deterministic 2k corpus: 11 standard queries plus maxScore, limit, score-only, and whitespace query
+  ...STANDARD_SEARCH_QUERIES.map(([slug, query]) => [`contacts_2k_${slug}`, 'contacts_2k', query, {}, { limit: 20 }]),
+  ['contacts_2k_jhon_limit_5', 'contacts_2k', 'jhon', {}, { limit: 5 }],
+  ['contacts_2k_jhon_score_only', 'contacts_2k', 'jhon', { includeMatches: false }, { limit: 20 }],
+  ['contacts_2k_john_smith_max_score', 'contacts_2k', 'John Smith', {}, { limit: 20, maxScore: 0.35 }],
+  ['contacts_2k_whitespace_limit_5', 'contacts_2k', '   \t\n', {}, { limit: 5 }],
+
+  // Deterministic 40k corpus: 11 standard queries (exact non-empty non-maxScore slice) plus maxScore and empty query
+  ...STANDARD_SEARCH_QUERIES.map(([slug, query]) => [`contacts_40k_${slug}`, 'contacts_40k', query, {}, { limit: 20 }]),
+  ['contacts_40k_email_max_score', 'contacts_40k', 'thomas.hernandez0', {}, { limit: 20, maxScore: 0.1 }],
+  ['contacts_40k_empty_limit_5', 'contacts_40k', '', {}, { limit: 5 }],
+];
+
+export function buildSearchFixture() {
+  const corpora = {
+    empty_corpus: { id: 'empty_corpus', kind: 'inline', keys: CONTACT_KEYS, documents: [] },
+    single_key: { id: 'single_key', kind: 'inline', keys: [{ name: 'name', weight: 1 }], documents: SINGLE_KEY_DOCS },
+    mini: { id: 'mini', kind: 'inline', keys: CONTACT_KEYS, documents: MINI_DOCS },
+    ties: { id: 'ties', kind: 'inline', keys: CONTACT_KEYS, documents: TIES_DOCS },
+    strasse_muller: { id: 'strasse_muller', kind: 'inline', keys: CONTACT_KEYS, documents: STRASSE_MULLER_DOCS },
+    three_keys: {
+      id: 'three_keys',
+      kind: 'inline',
+      keys: [
+        { name: 'title', weight: 2 },
+        { name: 'company', weight: 1 },
+        { name: 'notes', weight: 1 },
+      ],
+      documents: THREE_KEYS_DOCS,
+    },
+    contacts_2k: buildGeneratedCorpus('contacts_2k', 2000, 42),
+    contacts_40k: buildGeneratedCorpus('contacts_40k', 40000, 42),
+  };
+
+  const docsCache = new Map();
+  const fuseCache = new Map();
+  const getFuse = (corpusId, indexOptions) => {
+    const cacheKey = `${corpusId}:${JSON.stringify(indexOptions)}`;
+    let fuse = fuseCache.get(cacheKey);
+    if (!fuse) {
+      let docs = docsCache.get(corpusId);
+      if (!docs) {
+        docs = materializeCorpus(corpora[corpusId]);
+        docsCache.set(corpusId, docs);
+      }
+      fuse = new Fuse(docs, { ...indexOptions, keys: corpora[corpusId].keys, includeScore: true, shouldSort: true });
+      fuseCache.set(cacheKey, fuse);
+    }
+    return fuse;
+  };
+
+  const seenIds = new Set();
+  const cases = SEARCH_CASE_SPECS.map(([id, corpus, query, optOverrides = {}, searchOptions = {}]) => {
+    if (seenIds.has(id)) throw new Error(`Duplicate search fixture id: ${id}`);
+    if (!Object.hasOwn(corpora, corpus)) throw new Error(`Unknown search corpus: ${corpus}`);
+    for (const key of Object.keys(searchOptions)) {
+      if (!VALID_SEARCH_OPT_KEYS.has(key)) throw new Error(`Unknown search option: ${key}`);
+    }
+    seenIds.add(id);
+    const options = opts(optOverrides);
+    const fuse = getFuse(corpus, options);
+    const fuseSearchOpts = searchOptions.limit !== undefined ? { limit: searchOptions.limit } : undefined;
+    let raw = fuse.search(query, fuseSearchOpts);
+    if (searchOptions.maxScore !== undefined && query.trim().length > 0) {
+      raw = raw.filter((r) => r.score <= searchOptions.maxScore);
+    }
+    const expected = raw.map((r) => {
+      const hit = { position: r.refIndex, id: r.item.id };
+      if (r.score !== undefined) hit.score = r.score;
+      if (r.matches !== undefined) hit.matches = r.matches.map((m) => ({ key: m.key, indices: m.indices }));
+      return hit;
+    });
+    return { id, corpus, query, options, searchOptions, expected };
+  });
+
+  return { generator: 'tools/fixtures/generate.mjs', fuseVersion: Fuse.version, defaultOptions: DEFAULT_SEARCH_OPTIONS, corpora, cases };
+}
+
 function serializeNormalize(f) {
   const combos = f.combinations.map((c) => (
     `    {\n      "options": ${JSON.stringify(c.options)},\n      "codePoints": [\n${c.codePoints.map((e) => `        ${JSON.stringify(e)}`).join(',\n')}\n      ]\n    }`
@@ -275,10 +557,22 @@ function serializeBitap(f) {
   return `{\n  "generator": ${JSON.stringify(f.generator)},\n  "fuseVersion": ${JSON.stringify(f.fuseVersion)},\n  "defaultOptions": ${JSON.stringify(f.defaultOptions)},\n  "cases": [\n${rows}\n  ]\n}\n`;
 }
 
+function serializeSearch(f) {
+  const corporaEntries = Object.entries(f.corpora).map(([id, c]) => `    ${JSON.stringify(id)}: ${JSON.stringify(c)}`).join(',\n');
+  const rows = f.cases.map((c) => {
+    const hits = c.expected.length === 0
+      ? '[]'
+      : `[\n${c.expected.map((h) => `        ${JSON.stringify(h)}`).join(',\n')}\n      ]`;
+    return `    {\n      "id": ${JSON.stringify(c.id)},\n      "corpus": ${JSON.stringify(c.corpus)},\n      "query": ${JSON.stringify(c.query)},\n      "options": ${JSON.stringify(c.options)},\n      "searchOptions": ${JSON.stringify(c.searchOptions)},\n      "expected": ${hits}\n    }`;
+  }).join(',\n');
+  return `{\n  "generator": ${JSON.stringify(f.generator)},\n  "fuseVersion": ${JSON.stringify(f.fuseVersion)},\n  "defaultOptions": ${JSON.stringify(f.defaultOptions)},\n  "corpora": {\n${corporaEntries}\n  },\n  "cases": [\n${rows}\n  ]\n}\n`;
+}
+
 export function renderAllFixtures() {
   return {
     'normalize.json': serializeNormalize(buildNormalizeFixture()),
     'bitap.json': serializeBitap(buildBitapFixture()),
+    'search.json': serializeSearch(buildSearchFixture()),
   };
 }
 
