@@ -3,12 +3,15 @@
 
 #include <freak/bitap.h>
 #include <freak/normalize.h>
+#include <freak/snapshot.h>
 
 #include <array>
 #include <cstddef>
 #include <cstdlib>
 #include <new>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace {
 
@@ -82,4 +85,38 @@ TEST_CASE("bitap core does not allocate across 10000 warm calls") {
   CHECK(matches > 0);
   CHECK(ranges > 0u);
   CHECK(chunk_matches > 0);
+}
+
+TEST_CASE("40k-record snapshot builds without buffer reallocation") {
+  constexpr std::size_t kRecords = 40000;
+  const std::array<const char*, 5> names = {
+      "John Smith", "Jon Snow", "Johannes Berg", "Jos\xC3\xA9 Garc\xC3\xAD" "a", "Stra\xC3\x9F" "e M\xC3\xBCller"};
+  const std::array<const char*, 5> emails = {
+      "john@x.com", "js@night.org", "hannes@x.com", "jose@x.com", "office@smith.com"};
+
+  const std::vector<freak::KeySpec> keys = {{"name", 1.0}, {"email", 0.5}};
+  std::vector<std::string> ids;
+  std::vector<std::vector<std::string>> cols(2);
+  ids.reserve(kRecords);
+  cols[0].reserve(kRecords);
+  cols[1].reserve(kRecords);
+  for (std::size_t i = 0; i < kRecords; ++i) {
+    ids.push_back(std::to_string(i));
+    cols[0].emplace_back(names[i % names.size()]);
+    cols[1].emplace_back(emails[i % emails.size()]);
+  }
+
+  const std::size_t before = g_allocations;
+  const auto snap = freak::build_snapshot(std::move(ids), keys, cols);
+  const std::size_t allocations = g_allocations - before;
+
+  REQUIRE(snap != nullptr);
+  CHECK(snap->record_count() == kRecords);
+  CHECK(snap->field_count() == kRecords * 2u);
+  CHECK(snap->blob.size() == snap->blob.capacity());
+  CHECK(snap->fields.size() == snap->fields.capacity());
+  CHECK(snap->index_maps.size() == snap->index_maps.capacity());
+  CHECK(snap->index_maps.size() > 0u);
+  // 1 make_shared + 1 keys + 1 fields + 1 blob + 1 index_maps = 5 allocations total.
+  CHECK(allocations <= 5u);
 }

@@ -17,17 +17,25 @@ constexpr bool is_fuse_word_separator(char32_t cp) noexcept {
   return (cp >= 9u && cp <= 13u) || cp == 32u || cp == 160u;
 }
 
-template <bool kTrackMap, typename UnitContainer>
+struct CountingUnits {
+  std::size_t size = 0;
+  void push_back(char16_t) noexcept { ++size; }
+};
+
+template <bool kTrackMap, bool kReset = true, typename UnitContainer>
 NormalizeStats normalize_impl(
     std::string_view utf8,
     NormalizeOptions options,
     UnitContainer& out_units,
-    std::vector<std::uint32_t>* out_index_map) {
-  out_units.clear();
-  if (out_units.capacity() < utf8.size()) out_units.reserve(utf8.size());
-  if constexpr (kTrackMap) {
-    out_index_map->clear();
-    if (out_index_map->capacity() < utf8.size()) out_index_map->reserve(utf8.size());
+    std::vector<std::uint32_t>* out_index_map) noexcept(!kReset && !kTrackMap &&
+                                                         noexcept(out_units.push_back(char16_t{}))) {
+  if constexpr (kReset) {
+    out_units.clear();
+    if (out_units.capacity() < utf8.size()) out_units.reserve(utf8.size());
+    if constexpr (kTrackMap) {
+      out_index_map->clear();
+      if (out_index_map->capacity() < utf8.size()) out_index_map->reserve(utf8.size());
+    }
   }
 
   const detail::FoldTable& table = select_fold_table(options);
@@ -130,6 +138,22 @@ NormalizeStats normalize_utf8_with_map_into(
     std::vector<char16_t>& out_units,
     std::vector<std::uint32_t>& out_index_map) {
   return normalize_impl<true>(utf8, options, out_units, &out_index_map);
+}
+
+NormalizedMeasure measure_normalized_utf8(
+    std::string_view utf8, NormalizeOptions options) noexcept {
+  CountingUnits counter;
+  const NormalizeStats stats = normalize_impl<false, false>(utf8, options, counter, nullptr);
+  return NormalizedMeasure{counter.size, stats.source_utf16_length, stats.is_identity_map};
+}
+
+NormalizeStats append_normalized_utf8(
+    std::string_view utf8,
+    NormalizeOptions options,
+    std::vector<char16_t>& out_units,
+    std::vector<std::uint32_t>* out_index_map) {
+  return out_index_map != nullptr ? normalize_impl<true, false>(utf8, options, out_units, out_index_map)
+                                  : normalize_impl<false, false>(utf8, options, out_units, nullptr);
 }
 
 std::u16string normalize_utf8(std::string_view utf8, NormalizeOptions options) {

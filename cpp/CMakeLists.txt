@@ -52,9 +52,12 @@ elseif(NOT FREAK_SANITIZE STREQUAL "none")
   message(FATAL_ERROR "Unsupported FREAK_SANITIZE='${FREAK_SANITIZE}'. Expected none, asan, or tsan.")
 endif()
 
+find_package(Threads REQUIRED)
+
 add_library(freak_core STATIC
   src/bitap.cpp
   src/normalize.cpp
+  src/snapshot.cpp
   src/version.cpp
 )
 target_include_directories(freak_core PUBLIC
@@ -65,7 +68,10 @@ set_target_properties(freak_core PROPERTIES
   CXX_EXTENSIONS OFF
   POSITION_INDEPENDENT_CODE ON
 )
-target_link_libraries(freak_core PRIVATE freak_flags)
+target_link_libraries(freak_core
+  PUBLIC Threads::Threads
+  PRIVATE freak_flags
+)
 
 if(FREAK_BUILD_TESTS)
   enable_testing()
@@ -103,6 +109,7 @@ if(FREAK_BUILD_TESTS)
     tests/bitap_core_test.cpp
     tests/bitap_matches_test.cpp
     tests/normalize_test.cpp
+    tests/snapshot_test.cpp
     tests/test_main.cpp
     tests/smoke_test.cpp
   )
