@@ -3,6 +3,7 @@
 
 #include <freak/bitap.h>
 #include <freak/normalize.h>
+#include <freak/search.h>
 #include <freak/snapshot.h>
 
 #include <array>
@@ -153,4 +154,18 @@ TEST_CASE("40k-record snapshot with identity maps omits index_maps allocation") 
   CHECK(snap->index_maps.capacity() == 0u);
   // 1 make_shared + 1 keys + 1 fields + 1 blob = 4 allocations total.
   CHECK(allocations <= 4u);
+
+  freak::SearchOptions search_opts;
+  search_opts.limit = 20u;
+  freak::SearchScratch scratch;
+  const auto warmup = freak::search(*snap, "jhon", search_opts, scratch);
+  REQUIRE(warmup.size() == 20u);
+
+  const std::size_t search_before = g_allocations;
+  const auto hits = freak::search(*snap, "jhon", search_opts, scratch);
+  const std::size_t search_allocations = g_allocations - search_before;
+
+  REQUIRE(hits.size() == 20u);
+  // 1 BitapSearcher chunk table + 1 top-20 result vector = at most 2 allocations across 80k fields.
+  CHECK(search_allocations <= 2u);
 }
