@@ -227,4 +227,13 @@ TEST_CASE("40k-record snapshot with identity maps omits index_maps allocation") 
   const std::size_t index_before = g_allocations.load(std::memory_order_relaxed);
   REQUIRE(single_index.search("jhon", score_only_opts).size() == 20u);
   CHECK(g_allocations.load(std::memory_order_relaxed) - index_before == 1u);
+
+  const std::uint64_t stale_gen = single_index.next_generation();
+  (void)single_index.cancel();
+  const std::size_t cancel_before = g_allocations.load(std::memory_order_relaxed);
+  CHECK(single_index.search_cancellable("jhon", stale_gen, score_only_opts).cancelled());
+  CHECK(g_allocations.load(std::memory_order_relaxed) - cancel_before == 0u);
+  const auto ok_res = single_index.search_cancellable("jhon", score_only_opts);
+  CHECK((ok_res.completed() && ok_res.hits.size() == 20u));
+  CHECK(g_allocations.load(std::memory_order_relaxed) - cancel_before == 1u);
 }

@@ -42,7 +42,11 @@ void ThreadPool::drain_chunks(std::size_t worker_index) noexcept {
     while (begin < total) {
       const std::size_t end = (total - begin <= chunk_size) ? total : (begin + chunk_size);
       if (job_.cursor.compare_exchange_weak(begin, end, std::memory_order_relaxed, std::memory_order_relaxed)) {
-        invoke(ctx, worker_index, begin, end);
+        if (!invoke(ctx, worker_index, begin, end)) {
+          job_.cancelled.store(true, std::memory_order_relaxed);
+          job_.cursor.store(total, std::memory_order_relaxed);
+          break;
+        }
         begin = job_.cursor.load(std::memory_order_relaxed);
       }
     }
@@ -82,13 +86,19 @@ void ThreadPool::worker_loop(std::size_t worker_index) {
   }
 }
 
-void ThreadPool::run_chunks(std::size_t total, std::size_t chunk_size, const void* ctx, TaskFn invoke) {
-  if (total == 0u) return;
+bool ThreadPool::run_chunks(
+    std::size_t total, std::size_t chunk_size, bool chunk_inline, const void* ctx, TaskFn invoke) {
+  if (total == 0u) return true;
   const std::size_t clamped_chunk = std::clamp<std::size_t>(chunk_size, 1u, total);
   std::lock_guard<std::mutex> dispatch_lock(dispatch_mutex_);
   if (worker_count_ == 0u || total <= clamped_chunk) {
-    invoke(ctx, 0u, 0u, total);
-    return;
+    if (!chunk_inline) return invoke(ctx, 0u, 0u, total);
+    for (std::size_t begin = 0; begin < total;) {
+      const std::size_t end = (total - begin <= clamped_chunk) ? total : (begin + clamped_chunk);
+      if (!invoke(ctx, 0u, begin, end)) return false;
+      begin = end;
+    }
+    return true;
   }
   {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -97,6 +107,7 @@ void ThreadPool::run_chunks(std::size_t total, std::size_t chunk_size, const voi
     job_.ctx = ctx;
     job_.invoke = invoke;
     job_.error = nullptr;
+    job_.cancelled.store(false, std::memory_order_relaxed);
     job_.cursor.store(0u, std::memory_order_relaxed);
     workers_done_.store(0u, std::memory_order_relaxed);
     published_job_id_.fetch_add(1u, std::memory_order_release);
@@ -105,6 +116,7 @@ void ThreadPool::run_chunks(std::size_t total, std::size_t chunk_size, const voi
   drain_chunks(0u);
   wait_for_workers();
   if (std::exception_ptr err = std::exchange(job_.error, nullptr)) std::rethrow_exception(err);
+  return !job_.cancelled.load(std::memory_order_relaxed);
 }
 
 }  // namespace freak

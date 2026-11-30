@@ -28,25 +28,36 @@ class ThreadPool {
 
   template <typename Fn>
   void parallel_for(std::size_t total, std::size_t chunk_size, const Fn& fn) {
-    run_chunks(total, chunk_size, &fn, [](const void* ctx, std::size_t w, std::size_t b, std::size_t e) {
+    run_chunks(total, chunk_size, false, &fn, [](const void* ctx, std::size_t w, std::size_t b, std::size_t e) {
       (*static_cast<const Fn*>(ctx))(w, b, e);
+      return true;
     });
   }
   template <typename Fn>
   void parallel_for(std::size_t total, const Fn& fn) { parallel_for(total, kDefaultChunkSize, fn); }
 
+  template <typename Fn>
+  bool try_parallel_for(std::size_t total, std::size_t chunk_size, const Fn& fn) {
+    return run_chunks(total, chunk_size, true, &fn, [](const void* ctx, std::size_t w, std::size_t b, std::size_t e) {
+      return static_cast<bool>((*static_cast<const Fn*>(ctx))(w, b, e));
+    });
+  }
+  template <typename Fn>
+  bool try_parallel_for(std::size_t total, const Fn& fn) { return try_parallel_for(total, kDefaultChunkSize, fn); }
+
  private:
-  using TaskFn = void (*)(const void*, std::size_t, std::size_t, std::size_t);
+  using TaskFn = bool (*)(const void*, std::size_t, std::size_t, std::size_t);
 
   struct Job {
     std::size_t total = 0, chunk_size = kDefaultChunkSize;
     const void* ctx = nullptr;
     TaskFn invoke = nullptr;
     std::exception_ptr error;
+    std::atomic<bool> cancelled{false};
     alignas(128) std::atomic<std::size_t> cursor{0};
   };
 
-  void run_chunks(std::size_t total, std::size_t chunk_size, const void* ctx, TaskFn invoke);
+  bool run_chunks(std::size_t total, std::size_t chunk_size, bool chunk_inline, const void* ctx, TaskFn invoke);
   void drain_chunks(std::size_t worker_index) noexcept;
   void wait_for_workers() noexcept;
   void worker_loop(std::size_t worker_index);
