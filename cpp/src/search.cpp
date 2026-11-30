@@ -83,11 +83,7 @@ std::vector<MatchRange> remap_field_ranges(
 }
 
 std::vector<SearchHit> search_impl(
-    const Snapshot& snapshot,
-    std::string_view query,
-    const SearchOptions& options,
-    ThreadPool* pool,
-    SearchScratch& scratch) {
+    const Snapshot& snapshot, std::string_view query, const SearchOptions& options, ThreadPool* pool, SearchScratch& scratch) {
   if (options.limit.has_value() && *options.limit == 0u) return {};
   const std::size_t record_count = snapshot.record_count();
   if (record_count == 0u) return {};
@@ -126,12 +122,9 @@ std::vector<SearchHit> search_impl(
     const BitapSearcher& searcher = scratch.searcher;
     WorkerBitapScratch* const bitap_slots = scratch.worker_bitap.data();
     double* const scores = scratch.field_scores.data();
-    pool->parallel_for(
-        field_count,
-        kFieldChunkSize,
-        [&snapshot, &searcher, bitap_slots, scores](
-            std::size_t worker_index, std::size_t begin, std::size_t end) {
-          BitapScratch& local_bitap = bitap_slots[worker_index].bitap;
+    pool->parallel_for(field_count, kFieldChunkSize,
+        [&snapshot, &searcher, bitap_slots, scores](std::size_t w, std::size_t begin, std::size_t end) {
+          BitapScratch& local_bitap = bitap_slots[w].bitap;
           for (std::size_t f = begin; f < end; ++f) {
             const BitapResult match = searcher.search_in(snapshot.field_text(f), local_bitap);
             scores[f] = match.is_match ? match.score : kNoFieldMatch;
@@ -219,12 +212,10 @@ std::vector<SearchHit> search(
   return search(snapshot, query, options, scratch);
 }
 
-std::vector<SearchHit> Index::search(
-    std::string_view query, const SearchOptions& options) const {
-  const auto snap = snapshot_.load();
-  if (!snap) return {};
+std::vector<SearchHit> Index::search(std::string_view query, const SearchOptions& options) const {
   std::lock_guard<std::mutex> lock(search_mutex_);
-  return freak::search(*snap, query, options, pool_, scratch_);
+  const auto snap = snapshot_.load();
+  return snap ? freak::search(*snap, query, options, pool_, scratch_) : std::vector<SearchHit>{};
 }
 
 }  // namespace freak

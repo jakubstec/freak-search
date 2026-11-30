@@ -12,7 +12,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace freak {
@@ -56,9 +55,7 @@ struct ScoredRecord {
   double score = 1.0;
 };
 
-struct alignas(64) WorkerBitapScratch {
-  BitapScratch bitap;
-};
+struct alignas(128) WorkerBitapScratch { BitapScratch bitap; };
 
 struct SearchScratch {
   std::vector<char16_t> query_units;
@@ -70,7 +67,10 @@ struct SearchScratch {
 };
 
 std::vector<SearchHit> search(
-    const Snapshot& snapshot, std::string_view query, const SearchOptions& options, SearchScratch& scratch);
+    const Snapshot& snapshot,
+    std::string_view query,
+    const SearchOptions& options,
+    SearchScratch& scratch);
 std::vector<SearchHit> search(
     const Snapshot& snapshot, std::string_view query, const SearchOptions& options, ThreadPool& pool, SearchScratch& scratch);
 std::vector<SearchHit> search(
@@ -84,18 +84,15 @@ struct IndexOptions {
 // Owns one immutable `Snapshot` slot, one reusable `ThreadPool`, and warm per-worker scratch.
 class Index {
  public:
-  explicit Index(IndexOptions options = {})
-      : normalize_options_(options.normalize), pool_(options.threads) {
+  explicit Index(IndexOptions options = {}) : normalize_options_(options.normalize), pool_(options.threads) {
     scratch_.worker_bitap.resize(pool_.thread_count());
   }
-  explicit Index(std::size_t threads, NormalizeOptions normalize = {})
-      : Index(IndexOptions{normalize, threads}) {}
+  explicit Index(std::size_t threads, NormalizeOptions normalize = {}) : Index(IndexOptions{normalize, threads}) {}
   Index(const Index&) = delete;
   Index& operator=(const Index&) = delete;
 
   std::size_t thread_count() const noexcept { return pool_.thread_count(); }
   std::uint64_t dispatched_job_count() const noexcept { return pool_.dispatched_job_count(); }
-
   void set_documents(
       std::vector<std::string> ids, std::span<const KeySpec> keys, std::span<const std::vector<std::string>> cols) {
     snapshot_.store(build_snapshot(std::move(ids), keys, cols, normalize_options_));

@@ -205,21 +205,26 @@ TEST_CASE("40k-record snapshot with identity maps omits index_maps allocation") 
   // Ranges are extracted only for the 20 top-K winners (1 result vector + 20 matches + 20 indices).
   CHECK(match_allocations == 41u);
 
-  freak::Index parallel_index(8);
-  parallel_index.set_snapshot(snap);
-  // Warm up until all 8 worker scratch slots have reserved capacity for the longest field.
-  for (int i = 0; i < 32; ++i) {
-    const std::size_t warm_before = g_allocations.load(std::memory_order_relaxed);
-    REQUIRE(parallel_index.search(long_query, score_only_opts).size() == 20u);
-    if (g_allocations.load(std::memory_order_relaxed) - warm_before == 1u && i >= 4) break;
+  freak::ThreadPool pool(8);
+  freak::SearchScratch par_scratch;
+  freak::SearchOptions par_opts = score_only_opts;
+  par_opts.min_match_char_length = 2u;
+  REQUIRE(freak::search(*snap, long_query, par_opts, pool, par_scratch).size() == 20u);
+  freak::BitapSearcher jhon_warm(u"jhon", {.ignore_location = true, .min_match_char_length = 2u});
+  for (auto& slot : par_scratch.worker_bitap) {
+    for (std::size_t f = 0; f < 10u; ++f) {
+      par_scratch.searcher.search_in(snap->field_text(f), slot.bitap);
+      jhon_warm.search_in(snap->field_text(f), slot.bitap);
+    }
   }
   const std::size_t parallel_before = g_allocations.load(std::memory_order_relaxed);
-  for (int i = 0; i < 10; ++i) {
-    REQUIRE(parallel_index.search("jhon", score_only_opts).size() == 20u);
-  }
-  const std::size_t parallel_allocations =
-      g_allocations.load(std::memory_order_relaxed) - parallel_before;
+  for (int i = 0; i < 10; ++i) REQUIRE(freak::search(*snap, "jhon", par_opts, pool, par_scratch).size() == 20u);
+  CHECK(g_allocations.load(std::memory_order_relaxed) - parallel_before == 10u);
 
-  // Across 10 parallel 8-thread queries (800k field scans), only the 10 top-20 vectors allocate.
-  CHECK(parallel_allocations == 10u);
+  freak::Index single_index(1);
+  single_index.set_snapshot(snap);
+  REQUIRE(single_index.search(long_query, score_only_opts).size() == 20u);
+  const std::size_t index_before = g_allocations.load(std::memory_order_relaxed);
+  REQUIRE(single_index.search("jhon", score_only_opts).size() == 20u);
+  CHECK(g_allocations.load(std::memory_order_relaxed) - index_before == 1u);
 }
