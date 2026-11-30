@@ -155,17 +155,30 @@ TEST_CASE("40k-record snapshot with identity maps omits index_maps allocation") 
   // 1 make_shared + 1 keys + 1 fields + 1 blob = 4 allocations total.
   CHECK(allocations <= 4u);
 
-  freak::SearchOptions search_opts;
-  search_opts.limit = 20u;
+  freak::SearchOptions score_only_opts;
+  score_only_opts.include_matches = false;
+  score_only_opts.limit = 20u;
   freak::SearchScratch scratch;
   const char* long_query = "John Smith, Jon Snow and Johannes Berg";
-  REQUIRE(freak::search(*snap, long_query, search_opts, scratch).size() == 20u);
+  REQUIRE(freak::search(*snap, long_query, score_only_opts, scratch).size() == 20u);
 
-  const std::size_t search_before = g_allocations;
-  const auto hits = freak::search(*snap, long_query, search_opts, scratch);
-  const std::size_t search_allocations = g_allocations - search_before;
+  const std::size_t score_only_before = g_allocations;
+  const auto score_only_hits = freak::search(*snap, long_query, score_only_opts, scratch);
+  const std::size_t score_only_allocations = g_allocations - score_only_before;
+
+  REQUIRE(score_only_hits.size() == 20u);
+  // Warm SearchScratch reuses query/chunk/score/heap buffers; only the top-20 result vector allocates.
+  CHECK(score_only_allocations == 1u);
+
+  freak::SearchOptions match_opts;
+  match_opts.limit = 20u;
+  REQUIRE(freak::search(*snap, long_query, match_opts, scratch).size() == 20u);
+
+  const std::size_t match_before = g_allocations;
+  const auto hits = freak::search(*snap, long_query, match_opts, scratch);
+  const std::size_t match_allocations = g_allocations - match_before;
 
   REQUIRE(hits.size() == 20u);
-  // Warm SearchScratch reuses query/chunk/score buffers; only the top-20 result vector allocates.
-  CHECK(search_allocations == 1u);
+  // Ranges are extracted only for the 20 top-K winners (1 result vector + 20 matches + 20 indices).
+  CHECK(match_allocations == 41u);
 }

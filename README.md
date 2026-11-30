@@ -80,9 +80,9 @@ Documents are copied into native memory once — a contiguous buffer of normalis
 | `limit` | `number` | Top-K, selected natively. |
 | `maxScore` | `number` | Drops weak hits. Separate from `threshold`. |
 
-Returns `{ id, score, matches? }[]`. `matches[].indices` are inclusive `[start, end]` tuples — the same shape as fuse.js `RangeTuple`.
+Returns `{ id, score, matches? }[]`. `matches[].indices` are inclusive `[start, end]` UTF-16 code-unit tuples in the original string — the same shape as fuse.js `RangeTuple`.
 
-Score follows fuse.js: `0` is a perfect match, `1` is the worst.
+Score follows fuse.js: `0` is a perfect match, `1` is the worst. An empty or whitespace-only query returns the first `limit` records (or all records when `limit` is omitted) in input order with `score: 0` and no `matches`.
 
 ### `index.setDocuments(documents)`
 

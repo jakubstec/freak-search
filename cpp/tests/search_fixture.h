@@ -99,7 +99,11 @@ inline freak::SearchOptions search_options_from_fixture(
   out.ignore_location = options.at("ignoreLocation").get<bool>();
   out.find_all_matches = options.at("findAllMatches").get<bool>();
   out.min_match_char_length = options.at("minMatchCharLength").get<std::uint32_t>();
+  out.include_matches = options.at("includeMatches").get<bool>();
   if (search_options.contains("limit")) out.limit = search_options.at("limit").get<std::size_t>();
+  if (search_options.contains("maxScore")) {
+    out.max_score = search_options.at("maxScore").get<double>();
+  }
   return out;
 }
 

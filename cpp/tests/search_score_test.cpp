@@ -130,7 +130,7 @@ TEST_CASE("search substitutes DBL_EPSILON for zero field score and handles bound
   CHECK(freak::search(*snap, "john", {.limit = 0u}, scratch).empty());
   CHECK(freak::search(*snap, "John Smith", {.limit = 100u}, scratch).size() == 1u);
   CHECK(freak::search(*freak::build_snapshot({"b1"}, keys, Cols{{""}, {"\t"}}), "john").empty());
-  CHECK(freak::search(*snap, "").empty());
-  CHECK(freak::search(*snap, "  \t\n").empty());
+  CHECK(freak::search(*snap, "").size() == 3u);
+  CHECK(freak::search(*snap, "  \t\n", {.limit = 2u}).size() == 2u);
   CHECK(freak::search(*snap, "\xCC\x81").empty());
 }
