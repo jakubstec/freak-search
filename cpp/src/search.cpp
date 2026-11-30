@@ -82,13 +82,8 @@ std::vector<MatchRange> remap_field_ranges(
   return out;
 }
 
-}  // namespace
-
-std::vector<SearchHit> search(
-    const Snapshot& snapshot,
-    std::string_view query,
-    const SearchOptions& options,
-    SearchScratch& scratch) {
+std::vector<SearchHit> search_impl(
+    const Snapshot& snapshot, std::string_view query, const SearchOptions& options, ThreadPool* pool, SearchScratch& scratch) {
   if (options.limit.has_value() && *options.limit == 0u) return {};
   const std::size_t record_count = snapshot.record_count();
   if (record_count == 0u) return {};
@@ -114,11 +109,27 @@ std::vector<SearchHit> search(
       to_bitap_options(options, false));
   if (!scratch.searcher.is_valid()) return {};
 
-  // Phase 1: scan every indexed field into the flat per-field score array.
+  // Phase 1: scan every indexed field into the flat per-field score array without locking.
   scratch.field_scores.resize(field_count);
-  for (std::size_t f = 0; f < field_count; ++f) {
-    const BitapResult match = scratch.searcher.search_in(snapshot.field_text(f), scratch.bitap);
-    scratch.field_scores[f] = match.is_match ? match.score : kNoFieldMatch;
+  if (pool == nullptr || pool->thread_count() <= 1u || field_count < kParallelFieldThreshold) {
+    for (std::size_t f = 0; f < field_count; ++f) {
+      const BitapResult match = scratch.searcher.search_in(snapshot.field_text(f), scratch.bitap);
+      scratch.field_scores[f] = match.is_match ? match.score : kNoFieldMatch;
+    }
+  } else {
+    const std::size_t workers = pool->thread_count();
+    if (scratch.worker_bitap.size() < workers) scratch.worker_bitap.resize(workers);
+    const BitapSearcher& searcher = scratch.searcher;
+    WorkerBitapScratch* const bitap_slots = scratch.worker_bitap.data();
+    double* const scores = scratch.field_scores.data();
+    pool->parallel_for(field_count, kFieldChunkSize,
+        [&snapshot, &searcher, bitap_slots, scores](std::size_t w, std::size_t begin, std::size_t end) {
+          BitapScratch& local_bitap = bitap_slots[w].bitap;
+          for (std::size_t f = begin; f < end; ++f) {
+            const BitapResult match = searcher.search_in(snapshot.field_text(f), local_bitap);
+            scores[f] = match.is_match ? match.score : kNoFieldMatch;
+          }
+        });
   }
 
   // Phase 2: fold per-record field runs, filter by `max_score`, and select top-K via max-heap.
@@ -183,10 +194,28 @@ std::vector<SearchHit> search(
   return hits;
 }
 
+}  // namespace
+
+std::vector<SearchHit> search(
+    const Snapshot& snapshot, std::string_view query, const SearchOptions& options, SearchScratch& s) {
+  return search_impl(snapshot, query, options, nullptr, s);
+}
+
+std::vector<SearchHit> search(
+    const Snapshot& s, std::string_view q, const SearchOptions& opts, ThreadPool& p, SearchScratch& sc) {
+  return search_impl(s, q, opts, &p, sc);
+}
+
 std::vector<SearchHit> search(
     const Snapshot& snapshot, std::string_view query, const SearchOptions& options) {
   SearchScratch scratch;
   return search(snapshot, query, options, scratch);
+}
+
+std::vector<SearchHit> Index::search(std::string_view query, const SearchOptions& options) const {
+  std::lock_guard<std::mutex> lock(search_mutex_);
+  const auto snap = snapshot_.load();
+  return snap ? freak::search(*snap, query, options, pool_, scratch_) : std::vector<SearchHit>{};
 }
 
 }  // namespace freak

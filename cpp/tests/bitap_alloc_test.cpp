@@ -6,7 +6,9 @@
 #include <freak/search.h>
 #include <freak/snapshot.h>
 
+#include <algorithm>
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdlib>
 #include <new>
@@ -16,26 +18,36 @@
 
 namespace {
 
-std::size_t g_allocations = 0;
+std::atomic<std::size_t> g_allocations{0};
+
+void* alloc_raw(std::size_t size) {
+  g_allocations.fetch_add(1u, std::memory_order_relaxed);
+  if (void* ptr = std::malloc(size == 0u ? 1u : size)) return ptr;
+  throw std::bad_alloc();
+}
+
+void* alloc_aligned(std::size_t size, std::size_t alignment) {
+  g_allocations.fetch_add(1u, std::memory_order_relaxed);
+  const std::size_t align = std::max(alignment, sizeof(void*));
+  const std::size_t rounded = ((size == 0u ? 1u : size) + align - 1u) & ~(align - 1u);
+  if (void* ptr = std::aligned_alloc(align, rounded)) return ptr;
+  throw std::bad_alloc();
+}
 
 }  // namespace
 
-void* operator new(std::size_t size) {
-  ++g_allocations;
-  if (void* ptr = std::malloc(size == 0 ? 1 : size)) return ptr;
-  throw std::bad_alloc();
-}
-
-void* operator new[](std::size_t size) {
-  ++g_allocations;
-  if (void* ptr = std::malloc(size == 0 ? 1 : size)) return ptr;
-  throw std::bad_alloc();
-}
-
+void* operator new(std::size_t size) { return alloc_raw(size); }
+void* operator new[](std::size_t size) { return alloc_raw(size); }
+void* operator new(std::size_t size, std::align_val_t a) { return alloc_aligned(size, static_cast<std::size_t>(a)); }
+void* operator new[](std::size_t size, std::align_val_t a) { return alloc_aligned(size, static_cast<std::size_t>(a)); }
 void operator delete(void* ptr) noexcept { std::free(ptr); }
 void operator delete[](void* ptr) noexcept { std::free(ptr); }
 void operator delete(void* ptr, std::size_t) noexcept { std::free(ptr); }
 void operator delete[](void* ptr, std::size_t) noexcept { std::free(ptr); }
+void operator delete(void* ptr, std::align_val_t) noexcept { std::free(ptr); }
+void operator delete[](void* ptr, std::align_val_t) noexcept { std::free(ptr); }
+void operator delete(void* ptr, std::size_t, std::align_val_t) noexcept { std::free(ptr); }
+void operator delete[](void* ptr, std::size_t, std::align_val_t) noexcept { std::free(ptr); }
 
 TEST_CASE("bitap core does not allocate across 10000 warm calls") {
   const std::array<std::u16string, 6> texts = {
@@ -192,4 +204,27 @@ TEST_CASE("40k-record snapshot with identity maps omits index_maps allocation") 
   REQUIRE(hits.size() == 20u);
   // Ranges are extracted only for the 20 top-K winners (1 result vector + 20 matches + 20 indices).
   CHECK(match_allocations == 41u);
+
+  freak::ThreadPool pool(8);
+  freak::SearchScratch par_scratch;
+  freak::SearchOptions par_opts = score_only_opts;
+  par_opts.min_match_char_length = 2u;
+  REQUIRE(freak::search(*snap, long_query, par_opts, pool, par_scratch).size() == 20u);
+  freak::BitapSearcher jhon_warm(u"jhon", {.ignore_location = true, .min_match_char_length = 2u});
+  for (auto& slot : par_scratch.worker_bitap) {
+    for (std::size_t f = 0; f < 10u; ++f) {
+      par_scratch.searcher.search_in(snap->field_text(f), slot.bitap);
+      jhon_warm.search_in(snap->field_text(f), slot.bitap);
+    }
+  }
+  const std::size_t parallel_before = g_allocations.load(std::memory_order_relaxed);
+  for (int i = 0; i < 10; ++i) REQUIRE(freak::search(*snap, "jhon", par_opts, pool, par_scratch).size() == 20u);
+  CHECK(g_allocations.load(std::memory_order_relaxed) - parallel_before == 10u);
+
+  freak::Index single_index(1);
+  single_index.set_snapshot(snap);
+  REQUIRE(single_index.search(long_query, score_only_opts).size() == 20u);
+  const std::size_t index_before = g_allocations.load(std::memory_order_relaxed);
+  REQUIRE(single_index.search("jhon", score_only_opts).size() == 20u);
+  CHECK(g_allocations.load(std::memory_order_relaxed) - index_before == 1u);
 }
