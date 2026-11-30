@@ -82,11 +82,22 @@ std::vector<MatchRange> remap_field_ranges(
   return out;
 }
 
-std::vector<SearchHit> search_impl(
-    const Snapshot& snapshot, std::string_view query, const SearchOptions& options, ThreadPool* pool, SearchScratch& scratch) {
-  if (options.limit.has_value() && *options.limit == 0u) return {};
+SearchResult search_impl(
+    const Snapshot& snapshot,
+    std::string_view query,
+    const SearchOptions& options,
+    CancelToken cancel,
+    ThreadPool* pool,
+    SearchScratch& scratch) {
+  scratch.last_scanned_fields = 0;
+  const auto cancelled = [&]() noexcept { return SearchResult{SearchStatus::Cancelled, cancel.generation, {}}; };
+  const auto finish = [&](std::vector<SearchHit> hits = {}) noexcept {
+    return cancel.is_cancelled() ? cancelled() : SearchResult{SearchStatus::Completed, cancel.generation, std::move(hits)};
+  };
+  if (cancel.is_cancelled()) return cancelled();
+  if (options.limit.has_value() && *options.limit == 0u) return finish();
   const std::size_t record_count = snapshot.record_count();
-  if (record_count == 0u) return {};
+  if (record_count == 0u) return finish();
 
   if (is_blank_utf8(query)) {
     const std::size_t out_count =
@@ -94,42 +105,54 @@ std::vector<SearchHit> search_impl(
     std::vector<SearchHit> hits;
     hits.reserve(out_count);
     for (std::size_t i = 0; i < out_count; ++i) {
+      if ((i & (kFieldChunkSize - 1u)) == 0u && cancel.is_cancelled()) return cancelled();
       hits.push_back({static_cast<std::uint32_t>(i), snapshot.ids[i], 0.0, {}});
     }
-    return hits;
+    return finish(std::move(hits));
   }
 
   const std::size_t field_count = snapshot.field_count();
-  if (field_count == 0u) return {};
-  if (options.max_score.has_value() && !(*options.max_score >= 0.0)) return {};
+  if (field_count == 0u) return finish();
+  if (options.max_score.has_value() && !(*options.max_score >= 0.0)) return finish();
 
   normalize_utf8_into(query, snapshot.normalize_options, scratch.query_units);
   scratch.searcher.reset(
       std::u16string_view(scratch.query_units.data(), scratch.query_units.size()),
       to_bitap_options(options, false));
-  if (!scratch.searcher.is_valid()) return {};
+  if (!scratch.searcher.is_valid()) return finish();
 
   // Phase 1: scan every indexed field into the flat per-field score array without locking.
   scratch.field_scores.resize(field_count);
   if (pool == nullptr || pool->thread_count() <= 1u || field_count < kParallelFieldThreshold) {
-    for (std::size_t f = 0; f < field_count; ++f) {
-      const BitapResult match = scratch.searcher.search_in(snapshot.field_text(f), scratch.bitap);
-      scratch.field_scores[f] = match.is_match ? match.score : kNoFieldMatch;
+    for (std::size_t begin = 0; begin < field_count; begin += kFieldChunkSize) {
+      if (cancel.is_cancelled()) return cancelled();
+      const std::size_t end = std::min(field_count, begin + kFieldChunkSize);
+      for (std::size_t f = begin; f < end; ++f) {
+        const BitapResult match = scratch.searcher.search_in(snapshot.field_text(f), scratch.bitap);
+        scratch.field_scores[f] = match.is_match ? match.score : kNoFieldMatch;
+      }
+      scratch.last_scanned_fields += (end - begin);
     }
   } else {
     const std::size_t workers = pool->thread_count();
     if (scratch.worker_bitap.size() < workers) scratch.worker_bitap.resize(workers);
+    for (std::size_t w = 0; w < workers; ++w) scratch.worker_bitap[w].scanned_fields = 0;
     const BitapSearcher& searcher = scratch.searcher;
     WorkerBitapScratch* const bitap_slots = scratch.worker_bitap.data();
     double* const scores = scratch.field_scores.data();
-    pool->parallel_for(field_count, kFieldChunkSize,
-        [&snapshot, &searcher, bitap_slots, scores](std::size_t w, std::size_t begin, std::size_t end) {
-          BitapScratch& local_bitap = bitap_slots[w].bitap;
+    const bool completed = pool->try_parallel_for(field_count, kFieldChunkSize,
+        [&snapshot, &searcher, bitap_slots, scores, cancel](std::size_t w, std::size_t begin, std::size_t end) {
+          if (cancel.is_cancelled()) return false;
+          WorkerBitapScratch& slot = bitap_slots[w];
           for (std::size_t f = begin; f < end; ++f) {
-            const BitapResult match = searcher.search_in(snapshot.field_text(f), local_bitap);
+            const BitapResult match = searcher.search_in(snapshot.field_text(f), slot.bitap);
             scores[f] = match.is_match ? match.score : kNoFieldMatch;
           }
+          slot.scanned_fields += (end - begin);
+          return true;
         });
+    for (std::size_t w = 0; w < workers; ++w) scratch.last_scanned_fields += scratch.worker_bitap[w].scanned_fields;
+    if (!completed || cancel.is_cancelled()) return cancelled();
   }
 
   // Phase 2: fold per-record field runs, filter by `max_score`, and select top-K via max-heap.
@@ -143,6 +166,7 @@ std::vector<SearchHit> search_impl(
   for (std::size_t f = 0; f < field_count;) {
     const std::size_t field_begin = f;
     const std::uint32_t rec = fields[f].record_index;
+    if ((rec & (kFieldChunkSize - 1u)) == 0u && cancel.is_cancelled()) return cancelled();
     double record_score = 1.0;
     bool matched = false;
     for (; f < field_count && fields[f].record_index == rec; ++f) {
@@ -166,7 +190,8 @@ std::vector<SearchHit> search_impl(
       sift_down_worst(scratch.scored_records, 0u);
     }
   }
-  if (scratch.scored_records.empty()) return {};
+  if (scratch.scored_records.empty()) return finish();
+  if (cancel.is_cancelled()) return cancelled();
 
   std::sort(scratch.scored_records.begin(), scratch.scored_records.end(), is_better_record);
 
@@ -174,7 +199,9 @@ std::vector<SearchHit> search_impl(
   if (options.include_matches) scratch.searcher.set_include_matches(true);
   std::vector<SearchHit> hits;
   hits.reserve(scratch.scored_records.size());
-  for (const ScoredRecord& r : scratch.scored_records) {
+  for (std::size_t i = 0; i < scratch.scored_records.size(); ++i) {
+    if ((i & (kFieldChunkSize - 1u)) == 0u && cancel.is_cancelled()) return cancelled();
+    const ScoredRecord& r = scratch.scored_records[i];
     SearchHit hit{r.record_index, snapshot.ids[r.record_index], r.score, {}};
     if (options.include_matches) {
       std::size_t matched_fields = 0;
@@ -191,19 +218,19 @@ std::vector<SearchHit> search_impl(
     }
     hits.push_back(std::move(hit));
   }
-  return hits;
+  return finish(std::move(hits));
 }
 
 }  // namespace
 
 std::vector<SearchHit> search(
     const Snapshot& snapshot, std::string_view query, const SearchOptions& options, SearchScratch& s) {
-  return search_impl(snapshot, query, options, nullptr, s);
+  return search_impl(snapshot, query, options, {}, nullptr, s).hits;
 }
 
 std::vector<SearchHit> search(
     const Snapshot& s, std::string_view q, const SearchOptions& opts, ThreadPool& p, SearchScratch& sc) {
-  return search_impl(s, q, opts, &p, sc);
+  return search_impl(s, q, opts, {}, &p, sc).hits;
 }
 
 std::vector<SearchHit> search(
@@ -212,10 +239,46 @@ std::vector<SearchHit> search(
   return search(snapshot, query, options, scratch);
 }
 
+SearchResult search_cancellable(
+    const Snapshot& snapshot, std::string_view query, const SearchOptions& options, CancelToken cancel, SearchScratch& s) {
+  return search_impl(snapshot, query, options, cancel, nullptr, s);
+}
+
+SearchResult search_cancellable(
+    const Snapshot& s, std::string_view q, const SearchOptions& opts, CancelToken cancel, ThreadPool& p, SearchScratch& sc) {
+  return search_impl(s, q, opts, cancel, &p, sc);
+}
+
+SearchResult search_cancellable(
+    const Snapshot& snapshot, std::string_view query, const SearchOptions& options, CancelToken cancel) {
+  SearchScratch scratch;
+  return search_cancellable(snapshot, query, options, cancel, scratch);
+}
+
+std::size_t Index::last_scanned_fields() const noexcept {
+  std::lock_guard<std::mutex> lock(search_mutex_);
+  return scratch_.last_scanned_fields;
+}
+
 std::vector<SearchHit> Index::search(std::string_view query, const SearchOptions& options) const {
   std::lock_guard<std::mutex> lock(search_mutex_);
   const auto snap = snapshot_.load();
   return snap ? freak::search(*snap, query, options, pool_, scratch_) : std::vector<SearchHit>{};
+}
+
+SearchResult Index::search_cancellable(std::string_view query, const SearchOptions& options) const {
+  return search_cancellable(query, generation_.next(), options);
+}
+
+SearchResult Index::search_cancellable(
+    std::string_view query, std::uint64_t generation, const SearchOptions& options) const {
+  const CancelToken cancel{&generation_, generation};
+  if (cancel.is_cancelled()) return {SearchStatus::Cancelled, generation, {}};
+  std::lock_guard<std::mutex> lock(search_mutex_);
+  if (cancel.is_cancelled()) return {SearchStatus::Cancelled, generation, {}};
+  const auto snap = snapshot_.load();
+  if (!snap) return {SearchStatus::Completed, generation, {}};
+  return freak::search_cancellable(*snap, query, options, cancel, pool_, scratch_);
 }
 
 }  // namespace freak

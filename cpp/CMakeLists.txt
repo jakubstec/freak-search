@@ -110,6 +110,7 @@ if(FREAK_BUILD_TESTS)
     tests/bitap_chunks_test.cpp
     tests/bitap_core_test.cpp
     tests/bitap_matches_test.cpp
+    tests/cancel_test.cpp
     tests/normalize_test.cpp
     tests/pool_test.cpp
     tests/search_results_test.cpp
