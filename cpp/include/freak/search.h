@@ -19,17 +19,31 @@ struct SearchOptions {
   bool ignore_location = true;
   bool find_all_matches = false;
   std::uint32_t min_match_char_length = 1;
+  bool include_matches = true;
   std::optional<std::size_t> limit = std::nullopt;
+  std::optional<double> max_score = std::nullopt;
+};
+
+struct FieldMatch {
+  std::string key;
+  std::vector<MatchRange> indices;
+
+  friend bool operator==(const FieldMatch&, const FieldMatch&) = default;
 };
 
 struct SearchHit {
   std::uint32_t record_index = 0;
   std::string id;
   double score = 1.0;
+  std::vector<FieldMatch> matches;
+
+  friend bool operator==(const SearchHit&, const SearchHit&) = default;
 };
 
 struct ScoredRecord {
   std::uint32_t record_index = 0;
+  std::size_t field_begin = 0;
+  std::size_t field_end = 0;
   double score = 1.0;
 };
 

@@ -49,6 +49,9 @@ class BitapSearcher {
   BitapSearcher(std::u16string pattern, BitapOptions options = {});
 
   void reset(std::u16string_view pattern, BitapOptions options = {});
+  void set_include_matches(bool include_matches) noexcept {
+    options_.include_matches = include_matches;
+  }
   bool is_valid() const noexcept { return !chunks_.empty(); }
 
   BitapResult search_in(std::u16string_view text, BitapScratch& scratch) const;
