@@ -192,11 +192,25 @@ TEST_CASE("search remaps match ranges to original UTF-16 code units") {
   CHECK(jose_hits[2].id == "net-eq");
   CHECK(jose_hits[2].matches == std::vector<freak::FieldMatch>{{"name", {{0u, 4u}}}});
 
-  // Matching only the first `s` of `ß -> ss` still covers `ß` (`[1, 4]`), and adjacent spans coalesce.
+  // Partial `1 -> 2` matches on either half of `ß -> ss` still cover `ß`, including trailing NFD marks.
   const auto partial_eszett = freak::search(*snap, "tras", {.threshold = 0.1});
   REQUIRE_FALSE(partial_eszett.empty());
   CHECK(partial_eszett[0].matches[0].indices[0] == freak::MatchRange{1u, 4u});
   CHECK(utf16_slice(strasse_muller, partial_eszett[0].matches[0].indices[0]) == u"tra\u00DF");
+
+  const std::string eszett_nfd = "Stra\xC3\x9F\xCC\x81" "e";
+  const auto eszett_snap =
+      freak::build_snapshot({"s", "sn"}, Keys{{"name", 1.0}}, Cols{{"Stra\xC3\x9F" "e", eszett_nfd}});
+  const auto second_half = freak::search(*eszett_snap, "se", {.threshold = 0.1});
+  REQUIRE(second_half.size() == 2u);
+  CHECK(second_half[0].matches == std::vector<freak::FieldMatch>{{"name", {{4u, 5u}}}});
+  CHECK(utf16_slice("Stra\xC3\x9F" "e", second_half[0].matches[0].indices[0]) == u"\u00DFe");
+  CHECK(second_half[1].matches == std::vector<freak::FieldMatch>{{"name", {{4u, 6u}}}});
+  CHECK(utf16_slice(eszett_nfd, second_half[1].matches[0].indices[0]) == u"\u00DF\u0301e");
+  const auto eszett_mark = freak::search(*eszett_snap, "tras", {.threshold = 0.1});
+  REQUIRE(eszett_mark.size() == 2u);
+  CHECK(eszett_mark[1].matches == std::vector<freak::FieldMatch>{{"name", {{1u, 5u}}}});
+  CHECK(utf16_slice(eszett_nfd, eszett_mark[1].matches[0].indices[0]) == u"tra\u00DF\u0301");
 
   const std::string split_eszett = std::string(31u, 'a') + "\xC3\x9F" + std::string(32u, 'b');
   const std::string split_query = std::string(31u, 'a') + "s" + std::string(32u, 'b');
@@ -262,6 +276,10 @@ TEST_CASE("search handles maxScore edge values and blank queries on all-blank co
       freak::search(*all_blank, " \t\n") ==
       std::vector<freak::SearchHit>{{0u, "b0", 0.0, {}}, {1u, "b1", 0.0, {}}});
   CHECK(freak::search(*all_blank, "", {.limit = 1u}).size() == 1u);
+  CHECK(freak::search(*all_blank, "", {.limit = 1u, .max_score = -1.0}).size() == 1u);
+  CHECK(
+      freak::search(*all_blank, " ", {.limit = 1u, .max_score = std::numeric_limits<double>::quiet_NaN()})
+          .size() == 1u);
   CHECK(freak::search(*all_blank, "john").empty());
 
   const auto snap = freak::build_snapshot({"1", "2"}, Keys{{"name", 1.0}}, Cols{{"john", "jon"}});

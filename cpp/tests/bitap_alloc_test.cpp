@@ -120,6 +120,17 @@ TEST_CASE("40k-record snapshot builds without buffer reallocation") {
   CHECK(snap->index_maps.size() > 0u);
   // 1 make_shared + 1 keys + 1 fields + 1 blob + 1 index_maps = 5 allocations total.
   CHECK(allocations <= 5u);
+
+  freak::SearchOptions mapped_opts{.limit = 20u};
+  freak::SearchScratch mapped_scratch;
+  REQUIRE(freak::search(*snap, "muller", mapped_opts, mapped_scratch).size() == 20u);
+  const std::size_t mapped_before = g_allocations;
+  const auto mapped_hits = freak::search(*snap, "muller", mapped_opts, mapped_scratch);
+  const std::size_t mapped_allocations = g_allocations - mapped_before;
+  REQUIRE(mapped_hits.size() == 20u);
+  CHECK(mapped_hits[0].matches == std::vector<freak::FieldMatch>{{"name", {{7u, 12u}}}});
+  // Top-20 mapped winners still allocate only 1 result vector + 20 matches + 20 remapped indices.
+  CHECK(mapped_allocations == 41u);
 }
 
 TEST_CASE("40k-record snapshot with identity maps omits index_maps allocation") {
