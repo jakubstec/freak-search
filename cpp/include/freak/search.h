@@ -34,6 +34,8 @@ struct ScoredRecord {
 };
 
 struct SearchScratch {
+  std::vector<char16_t> query_units;
+  BitapSearcher searcher;
   BitapScratch bitap;
   std::vector<double> field_scores;
   std::vector<ScoredRecord> scored_records;

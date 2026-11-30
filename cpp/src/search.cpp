@@ -11,7 +11,7 @@ namespace {
 
 static_assert(DBL_EPSILON == std::numeric_limits<double>::epsilon());
 
-// Valid Bitap field scores lie in [0.0, 1.0]; negative marks a non-matching field.
+// Bitap field scores are non-negative; negative marks a non-matching field.
 constexpr double kNoFieldMatch = -1.0;
 
 BitapOptions to_bitap_options(const SearchOptions& options) noexcept {
@@ -37,19 +37,22 @@ std::vector<SearchHit> search(
   const std::size_t field_count = snapshot.field_count();
   if (field_count == 0u || is_blank_utf8(query)) return {};
 
-  const BitapSearcher searcher(
-      normalize_utf8(query, snapshot.normalize_options), to_bitap_options(options));
-  if (!searcher.is_valid()) return {};
+  normalize_utf8_into(query, snapshot.normalize_options, scratch.query_units);
+  scratch.searcher.reset(
+      std::u16string_view(scratch.query_units.data(), scratch.query_units.size()),
+      to_bitap_options(options));
+  if (!scratch.searcher.is_valid()) return {};
 
   // Phase 1: scan every indexed field into the flat per-field score array.
   scratch.field_scores.resize(field_count);
   for (std::size_t f = 0; f < field_count; ++f) {
-    const BitapResult match = searcher.search_in(snapshot.field_text(f), scratch.bitap);
+    const BitapResult match = scratch.searcher.search_in(snapshot.field_text(f), scratch.bitap);
     scratch.field_scores[f] = match.is_match ? match.score : kNoFieldMatch;
   }
 
   // Phase 2: fold contiguous per-record field runs into `∏ score_field^(weight * norm)`.
   scratch.scored_records.clear();
+  scratch.scored_records.reserve(snapshot.record_count());
   const auto& fields = snapshot.fields;
   const auto& keys = snapshot.keys;
   for (std::size_t f = 0; f < field_count;) {

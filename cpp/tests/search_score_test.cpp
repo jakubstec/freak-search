@@ -113,11 +113,19 @@ TEST_CASE("search substitutes DBL_EPSILON for zero field score and handles bound
   // Reusing scratch on a smaller 1-field snapshot and a score=1.0 match must not leak stale state.
   const std::vector<freak::KeySpec> one_key = {{"name", 1.0}};
   const auto one_snap = freak::build_snapshot({"s1"}, one_key, Cols{{"az"}});
+  const auto one_exact = freak::search(*one_snap, "az", {}, scratch);
+  REQUIRE(one_exact.size() == 1u);
+  check_score_near(one_exact[0].score, DBL_EPSILON);
   const auto one_hits = freak::search(
       *one_snap, "a", {.location = 1u, .threshold = 1.0, .distance = 0u, .ignore_location = false}, scratch);
   REQUIRE(one_hits.size() == 1u);
   check_score_near(one_hits[0].score, 1.0);
   CHECK(freak::search(*one_snap, "zzz", {}, scratch).empty());
+
+  const auto tail_key_snap = freak::build_snapshot({"e1"}, keys, Cols{{""}, {"solo@x.com"}});
+  const auto tail_hits = freak::search(*tail_key_snap, "solo@x.com", {}, scratch);
+  REQUIRE(tail_hits.size() == 1u);
+  check_score_near(tail_hits[0].score, std::pow(DBL_EPSILON, 1.0 / 3.0));
 
   CHECK(freak::search(*snap, "john", {.limit = 0u}, scratch).empty());
   CHECK(freak::search(*snap, "John Smith", {.limit = 100u}, scratch).size() == 1u);

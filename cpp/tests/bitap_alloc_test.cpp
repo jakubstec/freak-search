@@ -158,14 +158,14 @@ TEST_CASE("40k-record snapshot with identity maps omits index_maps allocation") 
   freak::SearchOptions search_opts;
   search_opts.limit = 20u;
   freak::SearchScratch scratch;
-  const auto warmup = freak::search(*snap, "jhon", search_opts, scratch);
-  REQUIRE(warmup.size() == 20u);
+  const char* long_query = "John Smith, Jon Snow and Johannes Berg";
+  REQUIRE(freak::search(*snap, long_query, search_opts, scratch).size() == 20u);
 
   const std::size_t search_before = g_allocations;
-  const auto hits = freak::search(*snap, "jhon", search_opts, scratch);
+  const auto hits = freak::search(*snap, long_query, search_opts, scratch);
   const std::size_t search_allocations = g_allocations - search_before;
 
   REQUIRE(hits.size() == 20u);
-  // 1 BitapSearcher chunk table + 1 top-20 result vector = at most 2 allocations across 80k fields.
-  CHECK(search_allocations <= 2u);
+  // Warm SearchScratch reuses query/chunk/score buffers; only the top-20 result vector allocates.
+  CHECK(search_allocations == 1u);
 }
