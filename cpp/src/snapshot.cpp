@@ -5,23 +5,6 @@
 #include <utility>
 
 namespace freak {
-namespace {
-
-constexpr bool is_js_trim_whitespace(char32_t cp) noexcept {
-  return (cp >= 0x09u && cp <= 0x0Du) || cp == 0x20u || cp == 0xA0u || cp == 0x1680u ||
-         (cp >= 0x2000u && cp <= 0x200Au) || cp == 0x2028u || cp == 0x2029u || cp == 0x202Fu ||
-         cp == 0x205Fu || cp == 0x3000u || cp == 0xFEFFu;
-}
-
-// Matches fuse `isBlank(value)` (`!value.trim().length`), omitting empty/whitespace-only fields.
-bool is_fuse_blank(std::string_view utf8) noexcept {
-  for (std::size_t offset = 0; offset < utf8.size();) {
-    if (!is_js_trim_whitespace(decode_utf8_code_point(utf8, offset))) return false;
-  }
-  return true;
-}
-
-}  // namespace
 
 std::shared_ptr<const Snapshot> build_snapshot(
     std::vector<std::string> ids,
@@ -64,7 +47,7 @@ std::shared_ptr<const Snapshot> build_snapshot(
     for (std::size_t k = 0; k < keys.size(); ++k) {
       const std::string_view raw = columns[k][r];
       if (raw.size() > kMaxUint32) throw std::length_error("Field length exceeds uint32_t range");
-      if (is_fuse_blank(raw)) continue;
+      if (is_blank_utf8(raw)) continue;
       const NormalizedMeasure m = measure_normalized_utf8(raw, normalize_options);
       if (m.normalized_length == 0u) continue;
       ++total_fields;
@@ -81,7 +64,7 @@ std::shared_ptr<const Snapshot> build_snapshot(
   for (std::size_t r = 0; r < snap->ids.size(); ++r) {
     for (std::size_t k = 0; k < keys.size(); ++k) {
       const std::string_view raw = columns[k][r];
-      if (is_fuse_blank(raw)) continue;
+      if (is_blank_utf8(raw)) continue;
 
       bool needs_map = false;
       if (total_map_units > 0u) {

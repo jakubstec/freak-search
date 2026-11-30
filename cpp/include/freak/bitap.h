@@ -45,8 +45,10 @@ struct BitapScratch {
 
 class BitapSearcher {
  public:
+  BitapSearcher() = default;
   BitapSearcher(std::u16string pattern, BitapOptions options = {});
 
+  void reset(std::u16string_view pattern, BitapOptions options = {});
   bool is_valid() const noexcept { return !chunks_.empty(); }
 
   BitapResult search_in(std::u16string_view text, BitapScratch& scratch) const;
@@ -79,6 +81,7 @@ class BitapSearcher {
       std::uint32_t current_location,
       std::uint32_t expected_location) const noexcept;
   std::int32_t index_of(std::u16string_view text, std::u16string_view needle, std::size_t from) const;
+  void build_chunks(BitapOptions options);
   void add_chunk(std::size_t start, std::size_t length);
   ChunkResult search_chunk(const Chunk& chunk, std::u16string_view text, BitapScratch& scratch) const;
 

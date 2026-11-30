@@ -191,4 +191,9 @@ TEST_CASE("field norm counts tokens on original text and scratch buffers do not 
   CHECK_FALSE(s1.is_identity_map);
   CHECK(std::u16string_view(blob.data(), blob.size()) == u"john smithstrasse");
   CHECK(maps == std::vector<std::uint32_t>{0, 1, 2, 3, 4, 4, 5});
+
+  CHECK(freak::is_blank_utf8(""));
+  CHECK(freak::is_blank_utf8(" \t\r\n\xC2\xA0\xE2\x80\x83\xE3\x80\x80\xEF\xBB\xBF"));
+  CHECK_FALSE(freak::is_blank_utf8("\xCC\x81"));
+  CHECK_FALSE(freak::is_blank_utf8("  a  "));
 }

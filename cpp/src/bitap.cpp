@@ -50,9 +50,20 @@ void merge_indices(std::vector<MatchRange>& indices) {
 }  // namespace
 
 BitapSearcher::BitapSearcher(std::u16string pattern, BitapOptions options)
-    : pattern_(std::move(pattern)), options_(options) {
+    : pattern_(std::move(pattern)) {
+  build_chunks(options);
+}
+
+void BitapSearcher::reset(std::u16string_view pattern, BitapOptions options) {
+  pattern_.assign(pattern.data(), pattern.size());
+  build_chunks(options);
+}
+
+void BitapSearcher::build_chunks(BitapOptions options) {
+  options_ = options;
   // fuse accepts 0 and reports `[[0, -1]]` for an empty field, which `MatchRange` cannot hold.
   options_.min_match_char_length = std::max(1u, options_.min_match_char_length);
+  chunks_.clear();
   const std::size_t len = pattern_.size();
   if (len == 0u || len > kMaxTextLen) return;
   if (len <= kChunkLen) {
