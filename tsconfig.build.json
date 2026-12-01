@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig",
   "include": ["src"],
-  "exclude": ["example", "lib", "node_modules"]
+  "exclude": ["example", "lib", "node_modules", "src/**/__tests__/**"]
 }
