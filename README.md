@@ -113,7 +113,7 @@ Expo Go is not supported — the native path needs a custom dev client.
 
 ## Development
 
-Working on this repository requires CMake (`>= 3.25`), Node.js (`>= 20`), and Xcode (or Clang with C++20 and Address/Undefined/Thread sanitizers).
+Working on this repository requires CMake (`>= 3.25`), Node.js (`>= 20`), and Xcode (or Clang with C++20 and Address/Undefined/Thread sanitizers). The Android example also needs the Android SDK, NDK 27.1, and an emulator or device.
 
 ```sh
 ./scripts/check.sh
