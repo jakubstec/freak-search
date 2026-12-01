@@ -11,6 +11,8 @@ if [[ "$#" -eq 0 ]]; then
   echo "==> [fixtures] check & test"
   npm --prefix "${ROOT_DIR}/tools/fixtures" run check
   npm --prefix "${ROOT_DIR}/tools/fixtures" test
+  echo "==> [api] test"
+  npm --prefix "${ROOT_DIR}" test
 fi
 
 cd "${ROOT_DIR}/cpp"

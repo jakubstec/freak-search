@@ -1,15 +1,21 @@
 import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { createNativeIndex } from 'react-native-freak-search';
+import { createIndex } from 'react-native-freak-search';
 
-const IDS = ['1', '2', '3', '4', '5'];
-const NAMES = ['John Smith', 'Jon Snow', 'Johannes Berg', 'José García', 'Smith & Co'];
-const EMAILS = ['john@x.com', 'js@night.org', 'hannes@x.com', 'jose@x.com', 'office@smith.com'];
+const CONTACTS = [
+  { id: '1', name: 'John Smith', email: 'john@x.com' },
+  { id: '2', name: 'Jon Snow', email: 'js@night.org' },
+  { id: '3', name: 'Johannes Berg', email: 'hannes@x.com' },
+  { id: '4', name: 'José García', email: 'jose@x.com' },
+  { id: '5', name: 'Smith & Co', email: 'office@smith.com' },
+];
 
 export default function App() {
   const hits = useMemo(() => {
-    const index = createNativeIndex();
-    index.setDocuments(IDS, [NAMES, EMAILS], [1, 0.5]);
+    const index = createIndex(CONTACTS, {
+      getId: (contact) => contact.id,
+      keys: ['name', { name: 'email', weight: 0.5 }],
+    });
     return index.search('jhon', {}).map((hit) => hit.id).join(' ');
   }, []);
 
