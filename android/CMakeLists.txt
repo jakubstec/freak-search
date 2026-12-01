@@ -8,6 +8,13 @@ set (CMAKE_CXX_STANDARD 20)
 # Define C++ library and add all sources
 add_library(${PACKAGE_NAME} SHARED
         src/main/cpp/cpp-adapter.cpp
+        ../cpp/nitro/HybridFreakIndex.cpp
+        ../cpp/src/bitap.cpp
+        ../cpp/src/normalize.cpp
+        ../cpp/src/pool.cpp
+        ../cpp/src/search.cpp
+        ../cpp/src/snapshot.cpp
+        ../cpp/src/version.cpp
 )
 
 # Add Nitrogen specs :)
@@ -16,7 +23,8 @@ include(${CMAKE_SOURCE_DIR}/../nitrogen/generated/android/freaksearch+autolinkin
 # Set up local includes
 include_directories(
         "src/main/cpp"
-        "../cpp"
+        "../cpp/include"
+        "../cpp/nitro"
 )
 
 find_library(LOG_LIB log)

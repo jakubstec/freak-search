@@ -21,6 +21,7 @@
     "cpp/src",
     "cpp/nitro",
     "cpp/CMakeLists.txt",
+    "android",
     "nitrogen",
     "nitro.json",
     "*.podspec",
