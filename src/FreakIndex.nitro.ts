@@ -1,0 +1,31 @@
+import type { HybridObject } from 'react-native-nitro-modules';
+
+export interface FreakSearchOptions {
+  readonly limit?: number;
+  readonly maxScore?: number;
+}
+
+export interface FreakMatchRange {
+  readonly start: number;
+  readonly end: number;
+}
+
+export interface FreakFieldMatch {
+  readonly key: string;
+  readonly indices: FreakMatchRange[];
+}
+
+export interface FreakSearchHit {
+  readonly id: string;
+  readonly score: number;
+  readonly matches: FreakFieldMatch[];
+}
+
+// Columnar bridge. `fields[key][record]` is one column; `weights[key]` aligns with it.
+export interface FreakIndex extends HybridObject<{
+  ios: 'c++';
+  android: 'c++';
+}> {
+  setDocuments(ids: string[], fields: string[][], weights: number[]): void;
+  search(query: string, options: FreakSearchOptions): FreakSearchHit[];
+}

@@ -110,6 +110,7 @@ if(FREAK_BUILD_TESTS)
     tests/bitap_chunks_test.cpp
     tests/bitap_core_test.cpp
     tests/bitap_matches_test.cpp
+    tests/bridge_options_test.cpp
     tests/cancel_test.cpp
     tests/normalize_test.cpp
     tests/pool_test.cpp
@@ -122,6 +123,9 @@ if(FREAK_BUILD_TESTS)
   set_target_properties(freak_tests PROPERTIES CXX_EXTENSIONS OFF)
   target_compile_definitions(freak_tests PRIVATE
     FREAK_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures"
+  )
+  target_include_directories(freak_tests PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/nitro"
   )
   target_link_libraries(freak_tests PRIVATE
     freak_core
