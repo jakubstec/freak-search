@@ -1,7 +1,7 @@
 #include "HybridFreakIndex.hpp"
 
-#include <cmath>
-#include <stdexcept>
+#include "bridge_options.hpp"
+
 #include <string>
 #include <utility>
 
@@ -22,13 +22,7 @@ void HybridFreakIndex::setDocuments(
 
 std::vector<FreakSearchHit> HybridFreakIndex::search(const std::string& query, const FreakSearchOptions& options) {
   freak::SearchOptions search_options;
-  if (options.limit.has_value()) {
-    const double limit = *options.limit;
-    if (!std::isfinite(limit) || limit < 0.0 || std::floor(limit) != limit) {
-      throw std::invalid_argument("limit must be a non-negative integer");
-    }
-    search_options.limit = static_cast<std::size_t>(limit);
-  }
+  search_options.limit = ::freaksearch::limit_from_js(options.limit);
   if (options.maxScore.has_value()) search_options.max_score = *options.maxScore;
 
   const std::vector<freak::SearchHit> hits = index_.search(query, search_options);
