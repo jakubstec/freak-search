@@ -54,20 +54,23 @@ describe('createIndexWith', () => {
     ]);
   });
 
-  test('stringifies numbers and treats null as a missing field', () => {
+  test('stringifies numbers, booleans, and bigint, and treats null as a missing field', () => {
     const fake = new FakeIndex();
     const docs = [
-      { id: '1', age: 4, note: null },
+      { id: '1', age: 4, note: null, flag: true, zero: -0, count: 1n },
       { id: '2', note: false },
     ];
     createIndexWith(fake, docs, {
       getId: (doc) => doc.id,
-      keys: ['age', 'note'],
+      keys: ['age', 'note', 'flag', 'zero', 'count'],
     });
 
     expect(fake.documents[0]?.fields).toEqual([
       ['4', ''],
       ['', 'false'],
+      ['true', ''],
+      ['-0', ''],
+      ['1', ''],
     ]);
   });
 
@@ -152,6 +155,9 @@ describe('createIndexWith', () => {
     const fake = new FakeIndex();
     expect(() => createIndexWith(fake, contacts, { getId: options().getId, keys: [] })).toThrow(/at least one/);
     expect(() => createIndexWith(fake, contacts, { getId: options().getId, keys: ['name', 'name'] })).toThrow(/duplicate/);
+    expect(() =>
+      createIndexWith(fake, contacts, { getId: options().getId, keys: ['email', { name: 'email', weight: 0.5 }] }),
+    ).toThrow(/duplicate/);
     expect(() => createIndexWith(fake, contacts, { getId: options().getId, keys: [{ name: 'email', weight: 0 }] })).toThrow(
       /greater than 0/,
     );
@@ -161,6 +167,80 @@ describe('createIndexWith', () => {
         keys: ['tags'],
       }),
     ).toThrow(/array/);
+    expect(() =>
+      createIndexWith(fake, [{ id: '1', address: ['Winterfell'] }], {
+        getId: (doc) => doc.id,
+        keys: ['address.city'],
+      }),
+    ).toThrow(/array/);
+    expect(() =>
+      createIndexWith(fake, [{ id: '1', name: { first: 'José' } }], {
+        getId: (doc) => doc.id,
+        keys: ['name'],
+      }),
+    ).toThrow(/must be a string/);
     expect(fake.documents).toHaveLength(0);
+  });
+
+  test('an object key with no weight uses 1', () => {
+    const fake = new FakeIndex();
+    createIndexWith(fake, contacts, { getId: options().getId, keys: [{ name: 'name' }] });
+    expect(fake.documents[0]?.weights).toEqual([1]);
+  });
+
+  test.each([null, Number.NaN, Number.POSITIVE_INFINITY])('rejects weight %s before calling the bridge', (weight) => {
+    const fake = new FakeIndex();
+    expect(() =>
+      createIndexWith(fake, contacts, {
+        getId: options().getId,
+        keys: [{ name: 'email', weight: weight as never }],
+      }),
+    ).toThrow(/greater than 0/);
+    expect(fake.documents).toHaveLength(0);
+  });
+
+  test.each(['', '.', 'a.', '.b', 'a..b'])('rejects empty key path %j before calling the bridge', (name) => {
+    const fake = new FakeIndex();
+    expect(() => createIndexWith(fake, contacts, { getId: options().getId, keys: [name] })).toThrow(/non-empty path/);
+    expect(fake.documents).toHaveLength(0);
+  });
+
+  test.each([1, null])('rejects non-string id %s before calling the bridge', (id) => {
+    const fake = new FakeIndex();
+    expect(() =>
+      createIndexWith(
+        fake,
+        [
+          { id: 'ok', name: 'A' },
+          { id, name: 'B' },
+        ],
+        { getId: (doc) => doc.id as string, keys: ['name'] },
+      ),
+    ).toThrow(/document 1/);
+    expect(fake.documents).toHaveLength(0);
+  });
+
+  test.each(['', '01', '1.5', '-1', '3', 'name'])('rejects native match key %j', (key) => {
+    const fake = new FakeIndex();
+    fake.hits = [{ id: '1', score: 0, matches: [{ key, indices: [{ start: 0, end: 0 }] }] }];
+    const index = createIndexWith(fake, contacts, options());
+    expect(() => index.search('x')).toThrow(/not a column index/);
+  });
+
+  test('a failed setDocuments does not replace the previous columns', () => {
+    const fake = new FakeIndex();
+    const docs: Array<{ id: string; tags: string | string[] }> = [{ id: '1', tags: 'a' }];
+    const index = createIndexWith(fake, docs, {
+      getId: (doc) => doc.id,
+      keys: ['tags'],
+    });
+    expect(() => index.setDocuments([{ id: '2', tags: ['b'] }])).toThrow(/array/);
+    expect(fake.documents).toEqual([
+      {
+        ids: ['1'],
+        fields: [['a']],
+        weights: [1],
+      },
+    ]);
   });
 });

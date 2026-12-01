@@ -73,7 +73,8 @@ function parseKeys(keys: readonly IndexKey[]): ParsedKey[] {
   const seen = new Set<string>();
   return keys.map((key) => {
     const name = typeof key === 'string' ? key : key.name;
-    const weight = typeof key === 'string' ? 1 : (key.weight ?? 1);
+    // `null` is not "omitted". fuse.js rejects it; `??` would index it at weight 1.
+    const weight = typeof key === 'string' ? 1 : key.weight === undefined ? 1 : key.weight;
     if (typeof name !== 'string' || name.length === 0 || name.split('.').some((part) => part.length === 0)) {
       throw new Error('key name must be a non-empty path');
     }
@@ -84,6 +85,14 @@ function parseKeys(keys: readonly IndexKey[]): ParsedKey[] {
     }
     return { name, weight };
   });
+}
+
+function stringifyScalar(value: number | boolean | bigint): string {
+  if (typeof value === 'bigint') return value.toString();
+  if (typeof value === 'boolean') return value ? 'true' : 'false';
+  // fuse.js `baseToString` keeps the sign of -0. `String(-0)` is "0".
+  if (Object.is(value, -0)) return '-0';
+  return String(value);
 }
 
 function readField(document: unknown, path: string): string {
@@ -98,11 +107,13 @@ function readField(document: unknown, path: string): string {
   }
   if (current == null) return '';
   if (typeof current === 'string') return current;
-  if (typeof current === 'number' || typeof current === 'boolean' || typeof current === 'bigint') return String(current);
+  if (typeof current === 'number' || typeof current === 'boolean' || typeof current === 'bigint') {
+    return stringifyScalar(current);
+  }
   if (Array.isArray(current)) {
     throw new Error(`key '${path}' points at an array; this index stores one string per key`);
   }
-  throw new Error(`key '${path}' must be a string, number, or boolean`);
+  throw new Error(`key '${path}' must be a string, number, boolean, or bigint`);
 }
 
 function readId(id: string, index: number): string {
