@@ -28,4 +28,6 @@ export interface FreakIndex extends HybridObject<{
 }> {
   setDocuments(ids: string[], fields: string[][], weights: number[]): void;
   search(query: string, options: FreakSearchOptions): FreakSearchHit[];
+  // Bumps the native generation so an in-flight `search` stops and publishes nothing.
+  cancel(): void;
 }

@@ -56,6 +56,7 @@ namespace margelo::nitro::freaksearch {
       // Methods
       virtual void setDocuments(const std::vector<std::string>& ids, const std::vector<std::vector<std::string>>& fields, const std::vector<double>& weights) = 0;
       virtual std::vector<FreakSearchHit> search(const std::string& query, const FreakSearchOptions& options) = 0;
+      virtual void cancel() = 0;
 
     protected:
       // Hybrid Setup

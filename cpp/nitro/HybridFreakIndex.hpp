@@ -15,6 +15,7 @@ class HybridFreakIndex : public HybridFreakIndexSpec {
       const std::vector<std::vector<std::string>>& fields,
       const std::vector<double>& weights) override;
   std::vector<FreakSearchHit> search(const std::string& query, const FreakSearchOptions& options) override;
+  void cancel() override;
 
  private:
   freak::Index index_;

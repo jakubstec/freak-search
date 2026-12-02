@@ -121,8 +121,12 @@ function readId(id: string, index: number): string {
   return id;
 }
 
+export function indexKeyNames(keys: readonly IndexKey[]): readonly string[] {
+  return parseKeys(keys).map((key) => key.name);
+}
+
 // The bridge labels a match with the column index ("0"), not the key path.
-function toHits(hits: readonly FreakSearchHit[], keyNames: readonly string[]): SearchHit[] {
+export function mapNativeHits(hits: readonly FreakSearchHit[], keyNames: readonly string[]): SearchHit[] {
   return hits.map((hit) => ({
     id: hit.id,
     score: hit.score,
@@ -168,7 +172,7 @@ class DocumentIndex<T> implements SearchIndex<T> {
     const nativeOptions: { limit?: number; maxScore?: number } = {};
     if (options.limit !== undefined) nativeOptions.limit = options.limit;
     if (options.maxScore !== undefined) nativeOptions.maxScore = options.maxScore;
-    return toHits(this.native.search(query, nativeOptions), this.keyNames);
+    return mapNativeHits(this.native.search(query, nativeOptions), this.keyNames);
   }
 }
 
