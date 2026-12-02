@@ -21,7 +21,7 @@ export interface UseSearchResult {
 interface SearchSession<T> {
   readonly native: ReturnType<typeof createNativeIndex>;
   readonly index: ReturnType<typeof createIndexWith<T>>;
-  readonly runtime: SearchRuntime;
+  runtime: SearchRuntime | null;
   readonly keyNames: readonly string[];
 }
 
@@ -49,15 +49,46 @@ export function useSearch<T>(documents: readonly T[], options: CreateIndexOption
   const session = sessionRef.current;
 
   const documentsRef = useRef(documents);
+  const requestRef = useRef<{ query: string; options: FreakSearchOptions } | null>(null);
+  const alive = useRef(true);
   const searches = useRef(new LatestSearch<FreakSearchOptions, FreakSearchHit[]>());
   const [results, setResults] = useState<readonly SearchHit[]>([]);
+
+  const enqueueRef = useRef<(query: string, options: FreakSearchOptions) => void>(() => {});
+  enqueueRef.current = (query: string, options: FreakSearchOptions) => {
+    requestRef.current = { query, options };
+    const publish = (_job: SearchJob<FreakSearchOptions>, hits: FreakSearchHit[]) => {
+      if (!alive.current) return;
+      setResults(mapNativeHits(hits, session.keyNames));
+    };
+    searches.current.submit(
+      query,
+      options,
+      session.index.ready,
+      (job) => {
+        const runtime = session.runtime;
+        if (runtime == null) return Promise.reject(new Error('search runtime is not ready'));
+        return runtime.search(session.native, job.query, job.options);
+      },
+      publish,
+      () => session.native.cancel(),
+    );
+  };
 
   useEffect(() => {
     const current = session;
     const generation = searches.current;
+    alive.current = true;
+    const created = current.runtime == null;
+    if (current.runtime == null) current.runtime = createSearchRuntime();
+    const pending = requestRef.current;
+    if (created && pending) enqueueRef.current(pending.query, pending.options);
     return () => {
+      alive.current = false;
       generation.invalidate(() => current.native.cancel());
-      current.runtime.release();
+      const runtime = current.runtime;
+      current.runtime = null;
+      runtime?.release();
     };
   }, [session]);
 
@@ -66,24 +97,15 @@ export function useSearch<T>(documents: readonly T[], options: CreateIndexOption
     documentsRef.current = documents;
     searches.current.invalidate(() => session.native.cancel());
     session.index.setDocuments(documents);
+    setResults([]);
+    const pending = requestRef.current;
+    if (pending) enqueueRef.current(pending.query, pending.options);
   }, [documents, session]);
 
-  const search = useCallback(
-    (query: string, searchOptions?: SearchOptions) => {
-      const publish = (_job: SearchJob<FreakSearchOptions>, hits: FreakSearchHit[]) => {
-        setResults(mapNativeHits(hits, session.keyNames));
-      };
-      searches.current.submit(
-        query,
-        nativeOptions(searchOptions),
-        session.index.ready,
-        (job) => session.runtime.search(session.native, job.query, job.options),
-        publish,
-        () => session.native.cancel(),
-      );
-    },
-    [session],
-  );
+  const search = useCallback((query: string, searchOptions?: SearchOptions) => {
+    if (!alive.current) return;
+    enqueueRef.current(query, nativeOptions(searchOptions));
+  }, []);
 
   return { results, search };
 }

@@ -2,12 +2,14 @@ import { describe, expect, test } from '@jest/globals';
 
 import { LatestSearch } from '../searchGeneration';
 
-function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void; reject: (error: unknown) => void } {
   let resolve: (value: T) => void = () => {};
-  const promise = new Promise<T>((done) => {
+  let reject: (error: unknown) => void = () => {};
+  const promise = new Promise<T>((done, fail) => {
     resolve = done;
+    reject = fail;
   });
-  return { promise, resolve };
+  return { promise, resolve, reject };
 }
 
 function flush(): Promise<void> {
@@ -137,5 +139,77 @@ describe('LatestSearch', () => {
 
     expect(published).toEqual([]);
     expect(cancels).toBe(2);
+  });
+
+  test('waits on the ready promise installed by the newest submit', async () => {
+    const older = deferred<void>();
+    const newer = deferred<void>();
+    const search = new LatestSearch<undefined, string[]>();
+    const executed: string[] = [];
+    const run = async (job: { query: string }) => {
+      executed.push(job.query);
+      return [job.query];
+    };
+    search.submit('j', undefined, older.promise, run, () => {}, () => {});
+    search.submit('jho', undefined, newer.promise, run, () => {}, () => {});
+
+    older.resolve();
+    await flush();
+    expect(executed).toEqual([]);
+
+    newer.resolve();
+    await flush();
+    expect(executed).toEqual(['jho']);
+  });
+
+  test('a failed in-flight scan does not drop the newest keystroke', async () => {
+    const first = deferred<string[]>();
+    const search = new LatestSearch<undefined, string[]>();
+    const executed: string[] = [];
+    const published: string[][] = [];
+    search.submit(
+      'j',
+      undefined,
+      Promise.resolve(),
+      async (job) => {
+        executed.push(job.query);
+        return first.promise;
+      },
+      (_job, result) => published.push(result),
+      () => {},
+    );
+    await flush();
+
+    search.submit(
+      'jhon',
+      undefined,
+      Promise.resolve(),
+      async (job) => {
+        executed.push(job.query);
+        return [job.query];
+      },
+      (_job, result) => published.push(result),
+      () => {},
+    );
+    first.reject(new Error('scan failed'));
+    await flush();
+    await flush();
+
+    expect(executed).toEqual(['j', 'jhon']);
+    expect(published).toEqual([['jhon']]);
+  });
+
+  test('runs a keystroke submitted after the previous result was published', async () => {
+    const search = new LatestSearch<undefined, string[]>();
+    const published: string[][] = [];
+    const publish = (_job: unknown, result: string[]) => {
+      published.push(result);
+    };
+    search.submit('j', undefined, Promise.resolve(), async (job) => [job.query], publish, () => {});
+    await flush();
+    search.submit('jhon', undefined, Promise.resolve(), async (job) => [job.query], publish, () => {});
+    await flush();
+
+    expect(published).toEqual([['j'], ['jhon']]);
   });
 });

@@ -15,8 +15,9 @@ export function issueSearch(generation: SearchGeneration): number {
 
 /**
  * One search runs at a time. A newer keystroke replaces the pending job and
- * asks native code to cancel the scan already in flight. A result is published
- * only when its ticket is still the latest one, including an empty hit list.
+ * asks native code to cancel the scan already in flight. The drain waits on
+ * the ready promise from the newest submit. A result is published only when
+ * its ticket is still the latest one, including an empty hit list.
  */
 export class LatestSearch<TOptions, TResult> {
   private readonly generation: SearchGeneration = { current: 0 };
@@ -53,18 +54,42 @@ export class LatestSearch<TOptions, TResult> {
 
   private async drain(): Promise<void> {
     try {
-      await this.ready;
       for (;;) {
+        const ready = this.ready;
+        try {
+          await ready;
+        } catch {
+          if (ready !== this.ready) continue;
+          this.latest = null;
+          return;
+        }
+        if (ready !== this.ready) continue;
+
         const job = this.latest;
         const execute = this.execute;
         const publish = this.publish;
         if (job == null || execute == null || publish == null || job.ticket !== this.generation.current) {
+          if (this.latest === job) this.latest = null;
+          return;
+        }
+
+        let result: TResult;
+        try {
+          result = await execute(job);
+        } catch {
+          if (this.latest != null && this.latest.ticket !== job.ticket) continue;
           this.latest = null;
           return;
         }
-        const result = await execute(job);
+
         if (job.ticket !== this.generation.current) continue;
-        publish(job, result);
+        try {
+          publish(job, result);
+        } catch {
+          if (this.latest != null && this.latest.ticket !== job.ticket) continue;
+          this.latest = null;
+          return;
+        }
         if (this.latest?.ticket === job.ticket) {
           this.latest = null;
           return;
@@ -72,6 +97,16 @@ export class LatestSearch<TOptions, TResult> {
       }
     } finally {
       this.pumping = false;
+      const pending = this.latest;
+      if (
+        pending != null &&
+        pending.ticket === this.generation.current &&
+        this.execute != null &&
+        this.publish != null
+      ) {
+        this.pumping = true;
+        void this.drain();
+      }
     }
   }
 }

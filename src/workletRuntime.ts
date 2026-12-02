@@ -23,17 +23,46 @@ export interface SearchRuntime {
   release(): void;
 }
 
-// Nitro installs HybridObject boxing on import. One runtime per index; dropping it runs the host destructor.
+// Nitro installs HybridObject boxing on import. One runtime per index.
+// The worklet queue keeps a weak reference, so an in-flight call must retain the host object until it settles.
 export function createSearchRuntime(): SearchRuntime {
   const { createWorkletRuntime, runOnRuntimeAsync } = loadWorklets();
   let runtime: WorkletRuntime | undefined = createWorkletRuntime({ name: 'freak-search' });
+  // The queue stores a weak ref. This set is the strong ref for calls already scheduled.
+  const retained = new Set<WorkletRuntime>();
+  let released = false;
+
+  function finish(current: WorkletRuntime): void {
+    retained.delete(current);
+    if (released && retained.size === 0) runtime = undefined;
+  }
+
   return {
     search(index, query, options) {
-      if (runtime == null) return Promise.resolve([]);
-      return runOnRuntimeAsync(runtime, searchOnWorklet, index, query, options);
+      const current = runtime;
+      if (current == null || released) return Promise.resolve([]);
+      retained.add(current);
+      let pending: Promise<FreakSearchHit[]>;
+      try {
+        pending = runOnRuntimeAsync(current, searchOnWorklet, index, query, options);
+      } catch (error) {
+        finish(current);
+        return Promise.reject(error);
+      }
+      return pending.then(
+        (hits) => {
+          finish(current);
+          return hits;
+        },
+        (error: unknown) => {
+          finish(current);
+          throw error;
+        },
+      );
     },
     release() {
-      runtime = undefined;
+      released = true;
+      if (retained.size === 0) runtime = undefined;
     },
   };
 }
