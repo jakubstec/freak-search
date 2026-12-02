@@ -1,7 +1,6 @@
-import { NitroModules } from 'react-native-nitro-modules';
-
 import { createIndexWith, type CreateIndexOptions, type SearchIndex } from './createIndex';
-import type { FreakIndex } from './FreakIndex.nitro';
+import { createNativeIndex } from './nativeIndex';
+import { useSearch, type UseSearchResult } from './useSearch';
 
 export type {
   CreateIndexOptions,
@@ -20,9 +19,8 @@ export type {
   FreakSearchOptions,
 } from './FreakIndex.nitro';
 
-export function createNativeIndex(): FreakIndex {
-  return NitroModules.createHybridObject<FreakIndex>('FreakIndex');
-}
+export { createNativeIndex, useSearch };
+export type { UseSearchResult };
 
 export function createIndex<T>(documents: readonly T[], options: CreateIndexOptions<T>): SearchIndex<T> {
   return createIndexWith(createNativeIndex(), documents, options);

@@ -1,34 +1,69 @@
-import { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { createIndex } from 'react-native-freak-search';
+import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSearch, type CreateIndexOptions } from 'react-native-freak-search';
 
-const CONTACTS = [
-  { id: '1', name: 'John Smith', email: 'john@x.com' },
-  { id: '2', name: 'Jon Snow', email: 'js@night.org' },
-  { id: '3', name: 'Johannes Berg', email: 'hannes@x.com' },
-  { id: '4', name: 'José García', email: 'jose@x.com' },
-  { id: '5', name: 'Smith & Co', email: 'office@smith.com' },
-];
+const CONTACT_COUNT = 40_000;
+const FIRST_NAMES = ['John', 'Jon', 'Johannes', 'Jose', 'Mary', 'Anna', 'Smith'];
+const LAST_NAMES = ['Smith', 'Snow', 'Berg', 'Garcia', 'Jones', 'Brown'];
+
+interface Contact {
+  readonly id: string;
+  readonly name: string;
+  readonly email: string;
+}
+
+function buildContacts(count: number): Contact[] {
+  const contacts: Contact[] = [];
+  for (let index = 0; index < count; index += 1) {
+    const first = FIRST_NAMES[index % FIRST_NAMES.length] ?? 'John';
+    const last = LAST_NAMES[index % LAST_NAMES.length] ?? 'Smith';
+    contacts.push({
+      id: String(index + 1),
+      name: `${first} ${last}`,
+      email: `${first}.${last}.${index}@x.com`.toLowerCase(),
+    });
+  }
+  return contacts;
+}
+
+const CONTACTS = buildContacts(CONTACT_COUNT);
+const BY_ID = new Map(CONTACTS.map((contact) => [contact.id, contact]));
+const INDEX_OPTIONS: CreateIndexOptions<Contact> = {
+  getId: (contact) => contact.id,
+  keys: ['name', { name: 'email', weight: 0.5 }],
+};
 
 export default function App() {
-  const hits = useMemo(() => {
-    const index = createIndex(CONTACTS, {
-      getId: (contact) => contact.id,
-      keys: ['name', { name: 'email', weight: 0.5 }],
-    });
-    return index.search('jhon', {}).map((hit) => hit.id).join(' ');
-  }, []);
+  const { results, search } = useSearch(CONTACTS, INDEX_OPTIONS);
 
   return (
     <View style={styles.container}>
-      <Text testID="hit-order" style={styles.hits}>
-        {hits}
+      <TextInput
+        testID="query"
+        style={styles.input}
+        placeholder={`Search ${CONTACT_COUNT} contacts`}
+        autoCorrect={false}
+        autoCapitalize="none"
+        clearButtonMode="while-editing"
+        onChangeText={(text) => {
+          search(text, { limit: 20 });
+        }}
+      />
+      <Text testID="hit-order" style={styles.summary}>
+        {results.map((hit) => hit.id).join(' ')}
       </Text>
+      <FlatList
+        data={results}
+        keyboardShouldPersistTaps="handled"
+        keyExtractor={(hit) => hit.id}
+        renderItem={({ item }) => <Text style={styles.row}>{BY_ID.get(item.id)?.name ?? item.id}</Text>}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  hits: { fontSize: 32 },
+  container: { flex: 1, paddingTop: 64, paddingHorizontal: 16 },
+  input: { fontSize: 18, borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12 },
+  summary: { marginVertical: 8, color: '#666' },
+  row: { fontSize: 18, paddingVertical: 8 },
 });

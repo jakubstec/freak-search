@@ -25,7 +25,10 @@ std::vector<FreakSearchHit> HybridFreakIndex::search(const std::string& query, c
   search_options.limit = ::freaksearch::limit_from_js(options.limit);
   if (options.maxScore.has_value()) search_options.max_score = *options.maxScore;
 
-  const std::vector<freak::SearchHit> hits = index_.search(query, search_options);
+  // `search_cancellable` takes the next generation, so a concurrent `cancel()` can abort this scan.
+  const freak::SearchResult found = index_.search_cancellable(query, search_options);
+  if (!found.completed()) return {};
+  const std::vector<freak::SearchHit>& hits = found.hits;
   std::vector<FreakSearchHit> result;
   result.reserve(hits.size());
   for (const freak::SearchHit& hit : hits) {
@@ -42,6 +45,10 @@ std::vector<FreakSearchHit> HybridFreakIndex::search(const std::string& query, c
     result.emplace_back(hit.id, hit.score, std::move(matches));
   }
   return result;
+}
+
+void HybridFreakIndex::cancel() {
+  index_.cancel();
 }
 
 }  // namespace margelo::nitro::freaksearch
