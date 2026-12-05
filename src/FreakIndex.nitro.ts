@@ -30,4 +30,11 @@ export interface FreakIndex extends HybridObject<{
   search(query: string, options: FreakSearchOptions): FreakSearchHit[];
   // Bumps the native generation so an in-flight `search` stops and publishes nothing.
   cancel(): void;
+  // Replaces the pool. Call before setDocuments; a later call would drop the loaded snapshot.
+  setThreadCount(threads: number): void;
+  threadCount(): number;
+  // Machine id (`iPhone15,2`, `ro.product.model`), not the marketing name.
+  deviceModel(): string;
+  // Native compile: "Debug" or "Release". Distinct from JS `__DEV__`.
+  buildConfiguration(): string;
 }

@@ -17,6 +17,10 @@ namespace margelo::nitro::freaksearch {
       prototype.registerHybridMethod("setDocuments", &HybridFreakIndexSpec::setDocuments);
       prototype.registerHybridMethod("search", &HybridFreakIndexSpec::search);
       prototype.registerHybridMethod("cancel", &HybridFreakIndexSpec::cancel);
+      prototype.registerHybridMethod("setThreadCount", &HybridFreakIndexSpec::setThreadCount);
+      prototype.registerHybridMethod("threadCount", &HybridFreakIndexSpec::threadCount);
+      prototype.registerHybridMethod("deviceModel", &HybridFreakIndexSpec::deviceModel);
+      prototype.registerHybridMethod("buildConfiguration", &HybridFreakIndexSpec::buildConfiguration);
     });
   }
 
