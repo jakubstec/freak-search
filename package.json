@@ -28,7 +28,10 @@
     "react-native.config.js",
     "README.md",
     "!**/__tests__",
-    "!**/.*"
+    "!**/.*",
+    "!android/build",
+    "!android/.cxx",
+    "!android/.gradle"
   ],
   "scripts": {
     "example": "npm run --workspace react-native-freak-search-example",
