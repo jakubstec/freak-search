@@ -38,14 +38,16 @@ function report(): BenchReport {
 describe('bench screen rows', () => {
   test('keeps build and search per thread count, then the worklet and fuse.js', () => {
     const rows = benchRows(report());
-    expect(rows.map((row) => [row.id, row.label, formatMs(row.p50Ms)])).toEqual([
-      ['build-1', 'Index build, 1 thread', '1.25 ms'],
-      ['search-1', 'Search, 1 thread', '3.00 ms'],
-      ['build-4', 'Index build, 4 threads', '1.25 ms'],
-      ['search-4', 'Search, 4 threads', '1.25 ms'],
-      ['worklet-dispatch', 'Worklet dispatch, 4 threads', '0.04 ms'],
-      ['worklet-result', 'Worklet time to result', '12.00 ms'],
-      ['fuse-search', 'fuse.js search', '100.00 ms'],
+    expect(rows.map((row) => [row.id, row.label, formatMs(row.p50Ms), formatMs(row.p95Ms)])).toEqual([
+      ['build-1', 'Index build, 1 thread', '1.25 ms', '2.50 ms'],
+      ['search-1', 'Search, 1 thread', '3.00 ms', '4.00 ms'],
+      ['build-4', 'Index build, 4 threads', '1.25 ms', '2.50 ms'],
+      ['search-4', 'Search, 4 threads', '1.25 ms', '2.50 ms'],
+      ['worklet-dispatch', 'Worklet dispatch, 4 threads', '0.04 ms', '0.10 ms'],
+      ['worklet-result', 'Worklet time to result', '12.00 ms', '15.00 ms'],
+      ['fuse-search', 'fuse.js search', '100.00 ms', '120.00 ms'],
     ]);
+    expect(formatMs(1.25)).toBe('1.25 ms');
+    expect(formatMs(3)).toBe('3.00 ms');
   });
 });
