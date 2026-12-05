@@ -30,6 +30,16 @@ const FUSE_DEFAULTS = {
 } as const;
 
 const FUSE_VERSION = '7.5.0';
+// First magnitude that does not fit in a 64-bit size_t. Same gate as the native bridge.
+const LIMIT_ONE_PAST_MAX = 2 ** 64;
+
+function searchLimit(limit: number | undefined): number | undefined {
+  if (limit === undefined) return undefined;
+  if (!Number.isFinite(limit) || limit < 0 || Math.floor(limit) !== limit || !(limit < LIMIT_ONE_PAST_MAX)) {
+    throw new Error('limit must be a non-negative integer');
+  }
+  return limit;
+}
 
 function fieldAt(document: unknown, path: string | string[]): string {
   return readField(document, typeof path === 'string' ? path : path.join('.'));
@@ -50,6 +60,9 @@ class WebIndex<T> implements SearchIndex<T> {
   readonly ready: Promise<void> = Promise.resolve();
   private readonly fuse: Fuse<T>;
   private readonly includeMatches: boolean;
+  private readonly keyNames: readonly string[];
+  private ids: string[] = [];
+  private documents: readonly T[] = [];
 
   constructor(
     documents: readonly T[],
@@ -57,8 +70,11 @@ class WebIndex<T> implements SearchIndex<T> {
     keys: ReturnType<typeof parseKeys>,
     options: CreateIndexOptions<T>,
   ) {
+    this.keyNames = keys.map((key) => key.name);
     this.includeMatches = options.includeMatches ?? FUSE_DEFAULTS.includeMatches;
-    this.fuse = new Fuse(documents, {
+    const ids = this.capture(documents);
+    const owned = documents.slice();
+    this.fuse = new Fuse(owned, {
       ...FUSE_DEFAULTS,
       keys,
       isCaseSensitive: options.isCaseSensitive ?? FUSE_DEFAULTS.isCaseSensitive,
@@ -69,25 +85,51 @@ class WebIndex<T> implements SearchIndex<T> {
       minMatchCharLength: options.minMatchCharLength ?? FUSE_DEFAULTS.minMatchCharLength,
       getFn: fieldAt,
     });
+    this.ids = ids;
+    this.documents = owned;
   }
 
   isReady(): boolean {
     return true;
   }
 
+  // Ids and field strings are fixed here. fuse.js assigns its document list before
+  // indexing, so a later throw would search new objects with the previous index.
   setDocuments(documents: readonly T[]): void {
-    this.fuse.setCollection(documents);
+    const ids = this.capture(documents);
+    const owned = documents.slice();
+    try {
+      this.fuse.setCollection(owned);
+    } catch (error) {
+      this.fuse.setCollection(this.documents);
+      throw error;
+    }
+    this.ids = ids;
+    this.documents = owned;
   }
 
   search(query: string, options: SearchOptions = {}): SearchHit[] {
-    const raw = this.fuse.search(query, options.limit !== undefined ? { limit: options.limit } : undefined);
+    const limit = searchLimit(options.limit);
+    const raw = this.fuse.search(query, limit !== undefined ? { limit } : undefined);
     const maxScore = options.maxScore;
     const ranked = maxScore !== undefined && query.trim().length > 0 ? raw.filter((hit) => (hit.score ?? 0) <= maxScore) : raw;
-    return ranked.map((hit) => ({
-      id: readId(this.getId(hit.item), hit.refIndex),
-      score: hit.score ?? 0,
-      matches: matchesOf(hit, this.includeMatches),
-    }));
+    return ranked.map((hit) => {
+      const id = this.ids[hit.refIndex];
+      if (id === undefined) throw new Error(`missing id for document ${hit.refIndex}`);
+      return {
+        id,
+        score: hit.score ?? 0,
+        matches: matchesOf(hit, this.includeMatches),
+      };
+    });
+  }
+
+  private capture(documents: readonly T[]): string[] {
+    const ids = documents.map((document, index) => readId(this.getId(document), index));
+    for (const name of this.keyNames) {
+      for (const document of documents) readField(document, name);
+    }
+    return ids;
   }
 }
 

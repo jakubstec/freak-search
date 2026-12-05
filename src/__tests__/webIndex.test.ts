@@ -7,6 +7,7 @@ import fixtureJson from '../../cpp/tests/fixtures/search.json';
 interface ExpectedHit {
   readonly id: string;
   readonly score?: number;
+  readonly matches?: readonly { readonly key: string; readonly indices: readonly (readonly [number, number])[] }[];
 }
 
 interface Corpus {
@@ -106,11 +107,56 @@ describe('web index order against search fixtures', () => {
       const actual = hits[position];
       if (hit.score !== undefined) {
         expect(actual?.score).toBe(hit.score);
+        expect(actual?.matches).toEqual(hit.matches ?? []);
         return;
       }
       // Blank queries have no fuse.js score. The public result still carries score 0 and no matches.
       expect(actual?.score).toBe(0);
       expect(actual?.matches).toEqual([]);
     });
+  });
+});
+
+describe('web index collection and limit', () => {
+  const keys = ['name'] as const;
+
+  test('setDocuments replaces the collection, and a failed swap leaves the previous one', () => {
+    const index = createWebIndex(
+      [
+        { id: '1', name: 'John Smith' },
+        { id: '2', name: 'Jon Snow' },
+      ],
+      { getId: (document) => document.id, keys },
+    );
+    expect(index.search('jo').map((hit) => hit.id)).toEqual(['1', '2']);
+
+    index.setDocuments([{ id: '9', name: 'Johannes Berg' }]);
+    expect(index.search('jo').map((hit) => hit.id)).toEqual(['9']);
+
+    expect(() => index.setDocuments([{ id: '3', name: ['x'] as unknown as string }])).toThrow(/array/);
+    expect(() => index.setDocuments([{ id: 4 as unknown as string, name: 'José García' }])).toThrow(/document 0/);
+    expect(index.search('jo').map((hit) => hit.id)).toEqual(['9']);
+  });
+
+  test('search keeps the id captured at setDocuments', () => {
+    const live = [{ id: '4', name: 'José García' }];
+    const index = createWebIndex(live, { getId: (document) => document.id, keys });
+    const document = live[0];
+    if (document == null) throw new Error('missing document');
+    document.id = '5';
+    expect(index.search('jose').map((hit) => hit.id)).toEqual(['4']);
+    live[0] = { id: '6', name: 'Smith & Co' };
+    expect(index.search('jose').map((hit) => hit.id)).toEqual(['4']);
+  });
+
+  test('limit 0 returns no hits', () => {
+    const index = createWebIndex([{ id: '1', name: 'John Smith' }], { getId: (document) => document.id, keys });
+    expect(index.search('john', { limit: 0 })).toEqual([]);
+    expect(index.search('john', { limit: -0 })).toEqual([]);
+  });
+
+  test.each([-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 1e20])('rejects limit %s', (limit) => {
+    const index = createWebIndex([{ id: '1', name: 'John Smith' }], { getId: (document) => document.id, keys });
+    expect(() => index.search('john', { limit })).toThrow(/non-negative integer/);
   });
 });
