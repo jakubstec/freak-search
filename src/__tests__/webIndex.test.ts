@@ -71,6 +71,21 @@ function materialize(corpus: Corpus): ReadonlyArray<Record<string, unknown> & { 
   return docs;
 }
 
+// fuse.js reports these ranges in the folded string. The public index is the
+// original UTF-16 span, matching the native scorer.
+const ORIGINAL_NAME_RANGES: Readonly<Record<string, Readonly<Record<string, readonly (readonly [number, number])[]>>>> = {
+  strasse_muller_query_muller: { 'sm-1': [[7, 12]] },
+  strasse_muller_query_strasse: { 'sm-1': [[0, 5]], 'sm-14': [[6, 11]] },
+  strasse_muller_query_garcia_nfd: { 'sm-2': [[6, 12]] },
+  strasse_muller_original_norm_and_missing_key: { 'sm-15': [[7, 10]], 'sm-1': [[8, 10]] },
+};
+
+function expectedMatches(entryId: string, hit: ExpectedHit): NonNullable<ExpectedHit['matches']> {
+  const ranges = ORIGINAL_NAME_RANGES[entryId]?.[hit.id];
+  if (ranges == null || hit.matches == null) return hit.matches ?? [];
+  return hit.matches.map((match) => (match.key === 'name' ? { key: match.key, indices: ranges } : match));
+}
+
 const documents = new Map<string, ReadonlyArray<Record<string, unknown> & { id: string }>>();
 
 function documentsFor(corpusId: string): ReadonlyArray<Record<string, unknown> & { id: string }> {
@@ -107,13 +122,42 @@ describe('web index order against search fixtures', () => {
       const actual = hits[position];
       if (hit.score !== undefined) {
         expect(actual?.score).toBe(hit.score);
-        expect(actual?.matches).toEqual(hit.matches ?? []);
+        expect(actual?.matches).toEqual(expectedMatches(entry.id, hit));
         return;
       }
       // Blank queries have no fuse.js score. The public result still carries score 0 and no matches.
       expect(actual?.score).toBe(0);
       expect(actual?.matches).toEqual([]);
     });
+  });
+});
+
+describe('web match ranges in the original string', () => {
+  const name = 'Straße Müller';
+
+  test('a folded character stays inside the original span', () => {
+    const index = createWebIndex([{ id: 'sm-1', name, email: 'muller@berlin.de' }], {
+      getId: (document) => document.id,
+      keys: [{ name: 'name', weight: 1 }, { name: 'email', weight: 0.5 }],
+    });
+    const hit = index.search('muller')[0];
+    expect(hit?.matches).toEqual([
+      { key: 'name', indices: [[7, 12]] },
+      { key: 'email', indices: [[0, 5]] },
+    ]);
+    const nameRange = hit?.matches[0]?.indices[0];
+    if (nameRange == null) throw new Error('missing name range');
+    expect(name.slice(nameRange[0], nameRange[1] + 1)).toBe('Müller');
+
+    const strasse = index.search('straße', { maxScore: 0.2 })[0];
+    const strasseRange = strasse?.matches[0]?.indices[0];
+    if (strasseRange == null) throw new Error('missing Straße range');
+    expect(name.slice(strasseRange[0], strasseRange[1] + 1)).toBe('Straße');
+
+    const partial = index.search('tras', { maxScore: 0.1 })[0];
+    const partialRange = partial?.matches[0]?.indices[0];
+    if (partialRange == null) throw new Error('missing partial range');
+    expect(name.slice(partialRange[0], partialRange[1] + 1)).toBe('traß');
   });
 });
 
