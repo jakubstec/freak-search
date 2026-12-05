@@ -45,3 +45,12 @@ TEST_CASE("JS search limit must be a non-negative integer that fits in size_t") 
   CHECK_THROWS_AS(freaksearch::limit_from_js(one_past_max), std::invalid_argument);
   CHECK_THROWS_AS(freaksearch::limit_from_js(std::numeric_limits<double>::max()), std::invalid_argument);
 }
+
+TEST_CASE("JS thread count must be an integer from 1 to 64") {
+  CHECK(freaksearch::thread_count_from_js(1.0) == 1u);
+  CHECK(freaksearch::thread_count_from_js(64.0) == 64u);
+  CHECK_THROWS_AS(freaksearch::thread_count_from_js(0.0), std::invalid_argument);
+  CHECK_THROWS_AS(freaksearch::thread_count_from_js(-0.0), std::invalid_argument);
+  CHECK_THROWS_AS(freaksearch::thread_count_from_js(1.5), std::invalid_argument);
+  CHECK_THROWS_AS(freaksearch::thread_count_from_js(65.0), std::invalid_argument);
+}

@@ -1,5 +1,8 @@
+import { useEffect } from 'react';
 import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSearch, type CreateIndexOptions } from 'react-native-freak-search';
+
+import { maybeRunDeviceBench } from './bench/maybeRunDeviceBench';
 
 const CONTACT_COUNT = 40_000;
 const FIRST_NAMES = ['John', 'Jon', 'Johannes', 'Jose', 'Mary', 'Anna', 'Smith'];
@@ -25,15 +28,19 @@ function buildContacts(count: number): Contact[] {
   return contacts;
 }
 
-const CONTACTS = buildContacts(CONTACT_COUNT);
+export const CONTACTS = buildContacts(CONTACT_COUNT);
 const BY_ID = new Map(CONTACTS.map((contact) => [contact.id, contact]));
-const INDEX_OPTIONS: CreateIndexOptions<Contact> = {
+export const INDEX_OPTIONS: CreateIndexOptions<Contact> = {
   getId: (contact) => contact.id,
   keys: ['name', { name: 'email', weight: 0.5 }],
 };
 
 export default function App() {
   const { results, search } = useSearch(CONTACTS, INDEX_OPTIONS);
+
+  useEffect(() => {
+    void maybeRunDeviceBench();
+  }, []);
 
   return (
     <View style={styles.container}>

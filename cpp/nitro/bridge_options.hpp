@@ -21,4 +21,12 @@ inline std::optional<std::size_t> limit_from_js(std::optional<double> limit) {
   return static_cast<std::size_t>(value);
 }
 
+// The pool is fixed at construction. 64 is the same ceiling the benchmark plan asks for.
+inline std::size_t thread_count_from_js(double threads) {
+  if (!std::isfinite(threads) || threads < 1.0 || threads > 64.0 || std::floor(threads) != threads) {
+    throw std::invalid_argument("thread count must be an integer from 1 to 64");
+  }
+  return static_cast<std::size_t>(threads);
+}
+
 }  // namespace freaksearch
