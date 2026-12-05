@@ -10,6 +10,7 @@ import {
   type SearchMatch,
   type SearchOptions,
 } from './createIndex';
+import { remapToOriginal, type FoldOptions } from './originalRanges';
 
 // fuse.js itself defaults ignoreDiacritics and ignoreLocation to false.
 // Both are on for this package, so every option passed to Fuse is set here.
@@ -45,13 +46,18 @@ function fieldAt(document: unknown, path: string | string[]): string {
   return readField(document, typeof path === 'string' ? path : path.join('.'));
 }
 
-function matchesOf(result: FuseResult<unknown>, includeMatches: boolean): SearchMatch[] {
+function matchesOf(
+  result: FuseResult<unknown>,
+  includeMatches: boolean,
+  fold: FoldOptions,
+): SearchMatch[] {
   if (!includeMatches || result.matches == null) return [];
   return result.matches.map((match) => {
     if (typeof match.key !== 'string') throw new Error('fuse.js match is missing a key name');
+    const raw = match.indices.map((range) => [range[0], range[1]] as const);
     return {
       key: match.key,
-      indices: match.indices.map((range) => [range[0], range[1]] as const),
+      indices: remapToOriginal(fieldAt(result.item, match.key), raw, fold),
     };
   });
 }
@@ -60,6 +66,7 @@ class WebIndex<T> implements SearchIndex<T> {
   readonly ready: Promise<void> = Promise.resolve();
   private readonly fuse: Fuse<T>;
   private readonly includeMatches: boolean;
+  private readonly fold: FoldOptions;
   private readonly keyNames: readonly string[];
   private ids: string[] = [];
   private documents: readonly T[] = [];
@@ -72,6 +79,10 @@ class WebIndex<T> implements SearchIndex<T> {
   ) {
     this.keyNames = keys.map((key) => key.name);
     this.includeMatches = options.includeMatches ?? FUSE_DEFAULTS.includeMatches;
+    this.fold = {
+      isCaseSensitive: options.isCaseSensitive ?? FUSE_DEFAULTS.isCaseSensitive,
+      ignoreDiacritics: options.ignoreDiacritics ?? FUSE_DEFAULTS.ignoreDiacritics,
+    };
     const ids = this.capture(documents);
     const owned = documents.slice();
     this.fuse = new Fuse(owned, {
@@ -119,7 +130,7 @@ class WebIndex<T> implements SearchIndex<T> {
       return {
         id,
         score: hit.score ?? 0,
-        matches: matchesOf(hit, this.includeMatches),
+        matches: matchesOf(hit, this.includeMatches, this.fold),
       };
     });
   }
