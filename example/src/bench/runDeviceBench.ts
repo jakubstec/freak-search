@@ -1,9 +1,14 @@
 import { NativeModules, Platform } from 'react-native';
-import { createNativeIndex, readJsEngine, runBenchmark, threadCountsForHardware, type BenchMetadata } from 'react-native-freak-search';
+import { createNativeIndex, readJsEngine, runBenchmark, threadCountsForHardware, type BenchMetadata, type BenchReport } from 'react-native-freak-search';
 
 import { createWebIndex } from '../../../src/webIndex';
 import { createSearchRuntime } from '../../../src/workletRuntime';
-import { CONTACTS, INDEX_OPTIONS } from '../App';
+import { CONTACTS, INDEX_OPTIONS } from '../contacts';
+
+export interface DeviceBenchResult {
+  readonly report: BenchReport;
+  readonly file: string;
+}
 
 const QUERY = 'jhon';
 const LIMIT = 20;
@@ -38,7 +43,7 @@ async function publish(json: string): Promise<string> {
   return response.text();
 }
 
-export async function runDeviceBench(): Promise<void> {
+export async function runDeviceBench(): Promise<DeviceBenchResult> {
   const fuse = createWebIndex(CONTACTS, INDEX_OPTIONS);
   const report = await runBenchmark({
     documents: CONTACTS,
@@ -56,5 +61,7 @@ export async function runDeviceBench(): Promise<void> {
       fuse.search(QUERY, { limit: LIMIT });
     },
   });
-  console.log(`freak-search bench wrote ${await publish(JSON.stringify(report))}`);
+  const file = await publish(JSON.stringify(report));
+  console.log(`freak-search bench wrote ${file}`);
+  return { report, file };
 }

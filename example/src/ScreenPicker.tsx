@@ -1,0 +1,34 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+export type ExampleScreen = 'search' | 'bench';
+
+export function ScreenPicker({ screen, onChange }: { readonly screen: ExampleScreen; readonly onChange: (next: ExampleScreen) => void }) {
+  return (
+    <View style={styles.row}>
+      <Pressable
+        testID="screen-search"
+        accessibilityRole="button"
+        onPress={() => onChange('search')}
+        style={screen === 'search' ? [styles.tab, styles.active] : styles.tab}
+      >
+        <Text style={screen === 'search' ? styles.activeLabel : styles.label}>Search</Text>
+      </Pressable>
+      <Pressable
+        testID="screen-bench"
+        accessibilityRole="button"
+        onPress={() => onChange('bench')}
+        style={screen === 'bench' ? [styles.tab, styles.active] : styles.tab}
+      >
+        <Text style={screen === 'bench' ? styles.activeLabel : styles.label}>Bench</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', gap: 8, marginBottom: 12 },
+  tab: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: '#ccc' },
+  active: { backgroundColor: '#111', borderColor: '#111' },
+  label: { fontSize: 16, color: '#111' },
+  activeLabel: { fontSize: 16, color: '#fff' },
+});
