@@ -61,6 +61,7 @@
     "@jest/globals": "^30.5.2",
     "@types/react": "^19.2.0",
     "babel-jest": "^30.5.2",
+    "fuse.js": "7.5.0",
     "jest": "^30.5.2",
     "nitrogen": "0.37.2",
     "react": "19.3.0",
@@ -71,12 +72,16 @@
     "typescript": "^6.0.3"
   },
   "peerDependencies": {
+    "fuse.js": "7.5.0",
     "react": "*",
     "react-native": "*",
     "react-native-nitro-modules": "*",
     "react-native-worklets": "^0.13.0"
   },
   "peerDependenciesMeta": {
+    "fuse.js": {
+      "optional": true
+    },
     "react-native-nitro-modules": {
       "optional": true
     },
