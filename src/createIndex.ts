@@ -68,7 +68,7 @@ function assertNativeDefaults(options: {
   rejectUnless('minMatchCharLength', options.minMatchCharLength, 1);
 }
 
-function parseKeys(keys: readonly IndexKey[]): ParsedKey[] {
+export function parseKeys(keys: readonly IndexKey[]): ParsedKey[] {
   if (keys.length === 0) throw new Error('keys must contain at least one field');
   const seen = new Set<string>();
   return keys.map((key) => {
@@ -95,7 +95,7 @@ function stringifyScalar(value: number | boolean | bigint): string {
   return String(value);
 }
 
-function readField(document: unknown, path: string): string {
+export function readField(document: unknown, path: string): string {
   const parts = path.split('.');
   let current: unknown = document;
   for (const part of parts) {
@@ -116,7 +116,7 @@ function readField(document: unknown, path: string): string {
   throw new Error(`key '${path}' must be a string, number, boolean, or bigint`);
 }
 
-function readId(id: string, index: number): string {
+export function readId(id: string, index: number): string {
   if (typeof id !== 'string') throw new Error(`getId must return a string (document ${index})`);
   return id;
 }

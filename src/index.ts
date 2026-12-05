@@ -1,4 +1,5 @@
-import { createIndexWith, type CreateIndexOptions, type SearchIndex } from './createIndex';
+import type { CreateIndexOptions, SearchIndex } from './createIndex';
+import { createSearchIndex } from './engine';
 import { createNativeIndex } from './nativeIndex';
 import { useSearch, type UseSearchResult } from './useSearch';
 
@@ -23,5 +24,5 @@ export { createNativeIndex, useSearch };
 export type { UseSearchResult };
 
 export function createIndex<T>(documents: readonly T[], options: CreateIndexOptions<T>): SearchIndex<T> {
-  return createIndexWith(createNativeIndex(), documents, options);
+  return createSearchIndex(documents, options);
 }
