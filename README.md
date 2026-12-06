@@ -146,11 +146,13 @@ console.log(hit?.id, hit?.matches[0]?.indices); // '42', [[0, 3]]
 | iOS and Android | C++ thread pool via Nitro Modules | `react-native-nitro-modules`; `react-native-worklets` for `useSearch` |
 | Web | fuse.js on the JS thread | `fuse.js@7.5.0` |
 
-To install from source, run `npm ci && npm pack` at the repository root. In your React Native app, install the generated tarball and the peers for your platform. For the native example’s versions:
+Install the library and its native peers in your React Native app:
 
 ```sh
-npm install /path/to/react-native-freak-search-0.1.0.tgz react-native-nitro-modules@0.37.2 react-native-worklets@0.13.2
+npm install react-native-freak-search react-native-nitro-modules@0.37.2 react-native-worklets@0.13.2
 ```
+
+For web, install `fuse.js@7.5.0` alongside the library. To try a release candidate before publication, substitute the local `.tgz` path for `react-native-freak-search` in the install command.
 
 The example uses React Native 0.88.0, Nitro Modules 0.37.2 and Worklets 0.13.2. Native apps using the hook need the `react-native-worklets/plugin` Babel plugin and a native rebuild. Expo apps need a custom development build. [Example Babel configuration](example/babel.config.js)
 

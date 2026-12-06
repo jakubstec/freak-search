@@ -1,7 +1,7 @@
 {
   "name": "react-native-freak-search",
   "version": "0.1.0",
-  "description": "In-memory fuzzy search for React Native",
+  "description": "Typo-tolerant search for React Native with a parallel C++ index and worklet support",
   "main": "./lib/module/index.js",
   "types": "./lib/typescript/src/index.d.ts",
   "react-native": "./src/index.ts",
@@ -21,42 +21,54 @@
     "cpp/src",
     "cpp/nitro",
     "cpp/CMakeLists.txt",
-    "android",
+    "android/CMakeLists.txt",
+    "android/*.gradle",
+    "android/gradle.properties",
+    "android/src/main",
     "nitrogen",
     "nitro.json",
     "*.podspec",
-    "react-native.config.js",
     "README.md",
     "!**/__tests__",
     "!**/.*",
     "!android/build",
     "!android/.cxx",
-    "!android/.gradle"
+    "!android/.gradle",
+    "docs/media/*.gif",
+    "benchmarks/ios-simulator-*.json",
+    "example/qa/compareSearch.js",
+    "example/qa/README.md",
+    "example/babel.config.js"
   ],
   "scripts": {
     "example": "npm run --workspace react-native-freak-search-example",
     "prepare": "bob build",
     "nitrogen": "nitrogen",
     "test": "jest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "pack:release": "bash scripts/pack-release.sh"
   },
   "keywords": [
     "react-native",
     "ios",
-    "android"
+    "android",
+    "fuzzy-search",
+    "search",
+    "nitro-modules"
   ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jakubstec/freak-search.git"
   },
-  "author": "Jakub Steć <kub9stec@gmail.com> (https://github.com/jakubstec)",
+  "author": "Jakub Ste\u0107 <kub9stec@gmail.com> (https://github.com/jakubstec)",
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/jakubstec/freak-search/issues"
   },
   "homepage": "https://github.com/jakubstec/freak-search#readme",
   "publishConfig": {
-    "registry": "https://registry.npmjs.org/"
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
   },
   "devDependencies": {
     "@babel/preset-env": "^7.29.14",
