@@ -1,125 +1,29 @@
 # react-native-freak-search
 
-In-memory fuzzy search for React Native. On iOS and Android, `createIndex().search()` waits synchronously for the C++ thread pool. Use `useSearch` for interactive lists so the search runs on a worklet and the React Native JS thread can handle the next keystroke.
+Typo-tolerant search for React Native lists. Give `useSearch` your contacts and the fields to search. On iOS and Android it runs each query on a worklet, leaving the React Native JS thread available for the next keystroke. Web uses fuse.js.
 
-The package is not on npm yet. The API below is the contract we are implementing.
+## Search 40,000 contacts
 
-## Install
+![The same contact search running with fuse.js and Freak Search](docs/media/search-comparison.gif)
 
-```sh
-npm install react-native-freak-search react-native-nitro-modules react-native-worklets
-cd ios && pod install
-```
+**Left: fuse.js on the JS thread. Right: native search on a worklet.** Two runs on an iPhone 17 Pro simulator are shown side by side at playback speed. Each replays `j` → `jh` → `jho` → `jhon` automatically. The timer measures a single search call until its hits return. Both finish with Jon Snow (#2) first. The table below summarizes a separate run that repeats the final query.
 
-`react-native-nitro-modules` and `react-native-worklets` are peer dependencies. Web also needs `fuse.js`.
+### How long until the results arrive?
 
-## Usage
+Both paths searched a prebuilt index of the same 40,000 contacts for `jhon`, using name and email and returning up to 20 hits. Each row summarizes 21 queries. Times end when results are available to JavaScript, before React renders the list.
 
-```ts
-import { createIndex } from 'react-native-freak-search'
+| Search path | Median | 95th percentile |
+| --- | ---: | ---: |
+| fuse.js 7.5.0 on the React Native JS thread | 729.78 ms | 742.65 ms |
+| Freak Search on a worklet, including dispatch and return | **1.79 ms** | **2.08 ms** |
+| Freak Search called synchronously on the JS thread | 1.54 ms | 1.59 ms |
 
-const index = createIndex(contacts, {
-  getId: (c) => c.id,
-  keys: ['name', { name: 'email', weight: 0.5 }],
-})
+The two native rows use eight search threads. Dispatching the worklet search took a median **0.021 ms** on the React Native JS thread. Building the native index took **27.97 ms** at the median.
 
-const hits = index.search('jhon', { limit: 20 })
-// [{ id: '42', score: 0.12, matches: [{ key: 'name', indices: [[0, 3]] }] }, ...]
-```
+Measured on the **iPhone 17 simulator** running iOS 26.3.1, hosted on an Apple M5 Pro with macOS 26.7.3. The app ran in Release with Hermes 260318099.0.4. Simulator timings reflect the host processor. [Raw timing samples](benchmarks/ios-simulator-iphone17-m5-pro.json)
 
-```tsx
-function ContactPicker({ contacts }) {
-  const { results, search } = useSearch(contacts, {
-    getId: (c) => c.id,
-    keys: ['name', 'email'],
-  })
-
-  return (
-    <>
-      <TextInput onChangeText={search} />
-      <FlatList data={results} renderItem={({ item }) => <Row hit={item} />} />
-    </>
-  )
-}
-```
-
-`useSearch` keeps one worker runtime alive and cancels a query when a newer keystroke arrives.
-
-## Behaviour
-
-- Typo-tolerant Bitap matching, ranked like fuse.js so a swap does not reshuffle results.
-- Weighted keys, including dotted paths: `['name', { name: 'email', weight: 0.5 }]`.
-- Match ranges for highlighting, without re-running the matcher in JS.
-- `limit` (top-K) and `maxScore` (drop weak hits) are separate from matcher `threshold`.
-- Diacritic folding on by default: `jose` finds `José`.
-- Same API on iOS, Android, and web. Native uses the C++ pool; web delegates to fuse.js and does not get the speedup.
-
-## How it works
-
-Documents are copied into native memory once — a contiguous buffer of normalised text plus an offset table. A query is dispatched off the JS thread and scanned in parallel. What comes back is ids, scores, and match ranges, not the original objects.
-
-## API
-
-### `createIndex(documents, options)`
-
-| Option | Type | Default | Notes |
-| --- | --- | --- | --- |
-| `getId` | `(doc: T) => Id` | — | Required. Results are ids. |
-| `keys` | `(string \| { name, weight })[]` | — | Field paths. |
-| `threshold` | `number` | `0.6` | Matcher sensitivity, same meaning as fuse.js. |
-| `ignoreDiacritics` | `boolean` | `true` | fuse.js defaults this off. |
-| `ignoreLocation` | `boolean` | `true` | fuse.js defaults this off. |
-| `isCaseSensitive` | `boolean` | `false` | |
-| `includeMatches` | `boolean` | `true` | Match ranges for highlighting. |
-| `minMatchCharLength` | `number` | `1` | |
-
-### `index.search(query, options?)`
-
-| Option | Type | Notes |
-| --- | --- | --- |
-| `limit` | `number` | Top-K, selected natively. |
-| `maxScore` | `number` | Drops weak hits. Separate from `threshold`. |
-
-Returns `{ id, score, matches? }[]`. `matches[].indices` are inclusive `[start, end]` UTF-16 code-unit tuples in the original string — the same shape as fuse.js `RangeTuple`.
-
-Score follows fuse.js: `0` is a perfect match, `1` is the worst. An empty or whitespace-only query returns the first `limit` records (or all records when `limit` is omitted) in input order with `score: 0` and no `matches`.
-
-### `index.setDocuments(documents)`
-
-Replaces the collection and rebuilds the index off the JS thread. Incremental `add` / `remove` are later; the name is chosen so they can land without a rename.
-
-### `index.ready` / `index.isReady`
-
-On native (and on the fuse.js web path) `ready` is already resolved. The methods exist so a later web engine can initialise without a breaking change. `search()` is synchronous and does not reject; `useSearch` waits on `ready`.
-
-## Platforms
-
-| Platform | Engine | Parallel |
-| --- | --- | --- |
-| iOS | C++ via Nitro Modules | Yes |
-| Android | C++ via Nitro Modules | Yes |
-| Web | fuse.js | No |
-
-Expo Go is not supported — the native path needs a custom dev client.
-
-## When not to use this
-
-- A few hundred items. fuse.js is enough; a native module is not worth the build step.
-- Web only. Use fuse.js (and `fuse.js/worker` if you want it off the main thread).
-- Data that does not fit in memory, or already lives in SQLite. Use FTS5.
-- Full-text search over documents (stemming, stop words, BM25). Different problem.
-- The collection is rewritten faster than it can be copied across the JS → C++ bridge, and you cannot produce a diff. v1 rebuilds the whole index (`setDocuments`).
-- CJK or Thai. v1 normalises ASCII plus Latin-1 and Latin Extended-A.
-
-## Device benchmark
-
-Launch the example on a physical phone, open **Bench**, and tap **Run benchmark**. A Metro-connected run saves the report to `benchmarks/results/latest.json` on the host. Bundled Release builds log the report in numbered parts to fit device log limits. Filter for `FREAK_BENCH_JSON <run> <part>/<total>`, select the run number shown on the Bench screen, and concatenate the payloads in ascending part order without line breaks. Keep the report with the measurements so readers can check the phone model, OS version, JavaScript engine, and build configuration.
-
-The example searches 40,000 generated contacts by name and email for `jhon`, with a limit of 20 hits. For each tested thread count, it times five calls to `setDocuments` across the native bridge and 21 synchronous searches. It also measures 21 worklet searches, recording dispatch time and elapsed time until results arrive, and 21 searches on a prebuilt fuse.js index on the JavaScript thread. The report includes raw times in milliseconds and interpolated p50 and p95 values for each series.
-
-### iOS Simulator results
-
-This run used the iPhone 17 simulator profile on iOS 26.3.1, hosted on an Apple M5 Pro running macOS 26.7.3. The app ran in Release with Hermes 260318099.0.4. Simulator timings reflect the host processor. [Raw samples](benchmarks/ios-simulator-iphone17-m5-pro.json)
+<details>
+<summary>All timings and how to repeat the benchmark</summary>
 
 | Operation | p50 (ms) | p95 (ms) |
 | --- | ---: | ---: |
@@ -135,13 +39,106 @@ This run used the iPhone 17 simulator profile on iOS 26.3.1, hosted on an Apple 
 | Worklet time to result | 1.787 | 2.083 |
 | fuse.js search | 729.778 | 742.649 |
 
-## Development
+The example uses a deterministic corpus with name weighted at 1 and email at 0.5. For each thread count, it times five calls to `setDocuments` across the native bridge and 21 synchronous searches. It then measures worklet dispatch, elapsed time to receive the worklet result, and 21 searches using the package’s fuse.js adapter. Percentiles use linear interpolation.
 
-Working on this repository requires CMake (`>= 3.25`), Node.js (`>= 20`), and Xcode (or Clang with C++20 and Address/Undefined/Thread sanitizers). The Android example also needs the Android SDK, NDK 27.1, and an emulator or device.
+Open **Bench → Run benchmark** in the example. With Metro, the host writes the report to `benchmarks/results/latest.json`. In a bundled Release build, filter the device log for `FREAK_BENCH_JSON`, select the run number shown on screen and concatenate the numbered payloads in order.
+
+</details>
+
+## Try the example
+
+Use Node 22.22.2+ on the 22.x line, 24.15.0+ on the 24.x line, or 26+. From a checkout on macOS with Xcode and Bundler installed, run:
 
 ```sh
-./scripts/check.sh
+npm ci
+cd example
+bundle install
+cd ios
+bundle exec pod install
+cd ../..
+npm run ios --workspace react-native-freak-search-example
 ```
+
+For Android, start an emulator or connect a device and run `npm run android --workspace react-native-freak-search-example` after `npm ci`. The **Search** tab includes the same 40,000 contacts as the benchmark.
+
+## Search as you type
+
+```tsx
+import { FlatList, Text, TextInput } from 'react-native';
+import { useSearch } from 'react-native-freak-search';
+
+type Contact = { id: string; name: string; email: string };
+const options = {
+  getId: (contact: Contact) => contact.id,
+  keys: ['name', { name: 'email', weight: 0.5 }],
+};
+
+export function ContactSearch({ contacts }: { contacts: Contact[] }) {
+  const { results, search } = useSearch(contacts, options);
+
+  return (
+    <>
+      <TextInput
+        placeholder="Search contacts"
+        onChangeText={(text) => search(text, { limit: 20 })}
+      />
+      <FlatList
+        data={results}
+        keyExtractor={(hit) => hit.id}
+        renderItem={({ item }) => <Text>{item.id}</Text>}
+      />
+    </>
+  );
+}
+```
+
+On native, a new keystroke cancels the previous search. The hook publishes the latest result and releases the native index on unmount. Each hit contains the document ID, score and match ranges, so the app can look up the original record or highlight matching text.
+
+## Use a synchronous index
+
+```ts
+import { createIndex } from 'react-native-freak-search';
+
+const index = createIndex(
+  [{ id: '42', name: 'José García' }],
+  { getId: (contact) => contact.id, keys: ['name'] },
+);
+const [hit] = index.search('jose', { limit: 1 });
+console.log(hit?.id, hit?.matches[0]?.indices); // '42', [[0, 3]]
+```
+
+- **Ranking.** Lower scores rank first. Ties follow input order. `limit` caps the number of hits and `maxScore` filters weak results.
+- **Fields.** Use string field paths, including dotted paths, and optional positive weights. IDs are strings. Each `matches` entry contains a field key and inclusive UTF-16 ranges in the original string.
+- **Updates.** `index.setDocuments(documents)` synchronously rebuilds the collection. `index.ready` resolves immediately and `index.isReady()` returns true for the current engines.
+- **Matching options.** Native supports the defaults below. The web adapter also accepts overrides.
+
+| Option | Default |
+| --- | --- |
+| `threshold` | `0.6` |
+| `ignoreDiacritics`, `ignoreLocation`, `includeMatches` | `true` |
+| `isCaseSensitive` | `false` |
+| `minMatchCharLength` | `1` |
+
+## Integration and platform support
+
+| Platform | Search engine | Dependencies |
+| --- | --- | --- |
+| iOS and Android | C++ thread pool via Nitro Modules | `react-native-nitro-modules`; `react-native-worklets` for `useSearch` |
+| Web | fuse.js on the JS thread | `fuse.js@7.5.0` |
+
+To install from source, run `npm ci && npm pack` at the repository root. In your React Native app, install the generated tarball and the peers for your platform. For the native example’s versions:
+
+```sh
+npm install /path/to/react-native-freak-search-0.1.0.tgz react-native-nitro-modules@0.37.2 react-native-worklets@0.13.2
+```
+
+The example uses React Native 0.88.0, Nitro Modules 0.37.2 and Worklets 0.13.2. Native apps using the hook need the `react-native-worklets/plugin` Babel plugin and a native rebuild. Expo apps need a custom development build. [Example Babel configuration](example/babel.config.js)
+
+The index keeps a copy of the searchable fields in memory. It suits collections that get searched frequently between updates. For data already in SQLite, frequent full rebuilds or full-text document search, consider SQLite FTS5. Native text normalization covers ASCII, Latin-1 and Latin Extended-A.
+
+## Development
+
+Run `./scripts/check.sh` for the C++ builds, sanitizers, differential fixtures and Jest suite. Run `npm run typecheck` for TypeScript. The iOS simulator harness exercises repeated mounts, query changes and native resource cleanup. [Simulator test instructions](example/qa/README.md)
 
 ## License
 
