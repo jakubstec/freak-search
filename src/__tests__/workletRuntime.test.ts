@@ -38,4 +38,35 @@ describe('createSearchRuntime', () => {
     await expect(runtime.search(index, 'j', {})).resolves.toEqual([]);
     expect(mockCalls).toHaveLength(1);
   });
+  test('remounting reuses the worker and keeps searches on the new handle enabled', async () => {
+    mockCalls.length = 0;
+    const first = createSearchRuntime();
+    const firstResult = first.search(index, 'jo', {});
+    mockCalls[0]?.resolve([]);
+    await firstResult;
+    first.release();
+    const next = createSearchRuntime();
+    const nextResult = next.search(index, 'smith', {});
+    expect(mockCalls).toHaveLength(2);
+    expect(mockCalls[0]?.runtime).toBe(mockCalls[1]?.runtime);
+    for (const call of mockCalls) call.resolve([]);
+    await Promise.all([firstResult, nextResult]);
+    next.release();
+  });
+  test('a released worker with two pending calls stays private until both settle', async () => {
+    mockCalls.length = 0;
+    const first = createSearchRuntime();
+    const older = first.search(index, 'jo', {});
+    const newer = first.search(index, 'jon', {});
+    first.release();
+    mockCalls[0]?.resolve([]);
+    await older;
+    const second = createSearchRuntime();
+    const other = second.search(index, 'snow', {});
+    expect(mockCalls[2]?.runtime).not.toBe(mockCalls[1]?.runtime);
+    mockCalls[1]?.resolve([]);
+    mockCalls[2]?.resolve([]);
+    await Promise.all([newer, other]);
+    second.release();
+  });
 });
