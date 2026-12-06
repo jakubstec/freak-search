@@ -123,17 +123,17 @@ This run used the iPhone 17 simulator profile on iOS 26.3.1, hosted on an Apple 
 
 | Operation | p50 (ms) | p95 (ms) |
 | --- | ---: | ---: |
-| Index build (1 thread) | 28.717 | 29.158 |
-| Synchronous search (1 thread) | 9.626 | 9.690 |
-| Index build (2 threads) | 28.896 | 29.154 |
-| Synchronous search (2 threads) | 5.195 | 5.354 |
-| Index build (4 threads) | 29.265 | 29.635 |
-| Synchronous search (4 threads) | 2.702 | 2.945 |
-| Index build (8 threads) | 28.770 | 29.357 |
-| Synchronous search (8 threads) | 1.607 | 1.740 |
-| Worklet dispatch (8 threads) | 0.034 | 0.046 |
-| Worklet time to result | 1.957 | 2.429 |
-| fuse.js search | 752.882 | 770.432 |
+| Index build (1 thread) | 28.415 | 28.578 |
+| Synchronous search (1 thread) | 9.731 | 9.869 |
+| Index build (2 threads) | 28.357 | 29.711 |
+| Synchronous search (2 threads) | 4.973 | 5.508 |
+| Index build (4 threads) | 27.941 | 28.426 |
+| Synchronous search (4 threads) | 2.588 | 2.647 |
+| Index build (8 threads) | 27.969 | 28.585 |
+| Synchronous search (8 threads) | 1.543 | 1.590 |
+| Worklet dispatch (8 threads) | 0.021 | 0.029 |
+| Worklet time to result | 1.787 | 2.083 |
+| fuse.js search | 729.778 | 742.649 |
 
 ## Development
 
