@@ -38,7 +38,7 @@ function openSession<T>(documents: readonly T[], options: CreateIndexOptions<T>)
   return {
     native,
     index: createIndexWith(native, documents, options),
-    runtime: createSearchRuntime(),
+    runtime: null,
     keyNames,
   };
 }

@@ -22,7 +22,6 @@ export function issueSearch(generation: SearchGeneration): number {
 export class LatestSearch<TOptions, TResult> {
   private readonly generation: SearchGeneration = { current: 0 };
   private latest: SearchJob<TOptions> | null = null;
-  private ready: Promise<void> = Promise.resolve();
   private execute: ((job: SearchJob<TOptions>) => Promise<TResult>) | null = null;
   private publish: ((job: SearchJob<TOptions>, result: TResult) => void) | null = null;
   private pumping = false;
@@ -37,13 +36,16 @@ export class LatestSearch<TOptions, TResult> {
   ): void {
     const ticket = issueSearch(this.generation);
     cancelNative();
-    this.latest = { ticket, query, options };
-    this.ready = ready;
-    this.execute = execute;
-    this.publish = publish;
-    if (this.pumping) return;
-    this.pumping = true;
-    void this.drain();
+    this.latest = null;
+    void ready.then(() => {
+      if (ticket !== this.generation.current) return;
+      this.latest = { ticket, query, options };
+      this.execute = execute;
+      this.publish = publish;
+      if (this.pumping) return;
+      this.pumping = true;
+      void this.drain();
+    }, () => {});
   }
 
   invalidate(cancelNative: () => void): void {
@@ -55,16 +57,6 @@ export class LatestSearch<TOptions, TResult> {
   private async drain(): Promise<void> {
     try {
       for (;;) {
-        const ready = this.ready;
-        try {
-          await ready;
-        } catch {
-          if (ready !== this.ready) continue;
-          this.latest = null;
-          return;
-        }
-        if (ready !== this.ready) continue;
-
         const job = this.latest;
         const execute = this.execute;
         const publish = this.publish;
