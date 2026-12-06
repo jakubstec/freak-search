@@ -1,6 +1,6 @@
 # react-native-freak-search
 
-In-memory fuzzy search for React Native. Matching runs in C++ on a background thread pool, so typing into a large list does not block the JS thread.
+In-memory fuzzy search for React Native. On iOS and Android, `createIndex().search()` waits synchronously for the C++ thread pool. Use `useSearch` for interactive lists so the search runs on a worklet and the React Native JS thread can handle the next keystroke.
 
 The package is not on npm yet. The API below is the contract we are implementing.
 
@@ -110,6 +110,30 @@ Expo Go is not supported — the native path needs a custom dev client.
 - Full-text search over documents (stemming, stop words, BM25). Different problem.
 - The collection is rewritten faster than it can be copied across the JS → C++ bridge, and you cannot produce a diff. v1 rebuilds the whole index (`setDocuments`).
 - CJK or Thai. v1 normalises ASCII plus Latin-1 and Latin Extended-A.
+
+## Device benchmark
+
+Launch the example on a physical phone, open **Bench**, and tap **Run benchmark**. A Metro-connected run saves the report to `benchmarks/results/latest.json` on the host. Bundled Release builds log the report in numbered parts to fit device log limits. Filter for `FREAK_BENCH_JSON <run> <part>/<total>`, select the run number shown on the Bench screen, and concatenate the payloads in ascending part order without line breaks. Keep the report with the measurements so readers can check the phone model, OS version, JavaScript engine, and build configuration.
+
+The example searches 40,000 generated contacts by name and email for `jhon`, with a limit of 20 hits. For each tested thread count, it times five calls to `setDocuments` across the native bridge and 21 synchronous searches. It also measures 21 worklet searches, recording dispatch time and elapsed time until results arrive, and 21 searches on a prebuilt fuse.js index on the JavaScript thread. The report includes raw times in milliseconds and interpolated p50 and p95 values for each series.
+
+### iOS Simulator results
+
+This run used the iPhone 17 simulator profile on iOS 26.3.1, hosted on an Apple M5 Pro running macOS 26.7.3. The app ran in Release with Hermes 260318099.0.4. Simulator timings reflect the host processor. [Raw samples](benchmarks/ios-simulator-iphone17-m5-pro.json)
+
+| Operation | p50 (ms) | p95 (ms) |
+| --- | ---: | ---: |
+| Index build (1 thread) | 28.717 | 29.158 |
+| Synchronous search (1 thread) | 9.626 | 9.690 |
+| Index build (2 threads) | 28.896 | 29.154 |
+| Synchronous search (2 threads) | 5.195 | 5.354 |
+| Index build (4 threads) | 29.265 | 29.635 |
+| Synchronous search (4 threads) | 2.702 | 2.945 |
+| Index build (8 threads) | 28.770 | 29.357 |
+| Synchronous search (8 threads) | 1.607 | 1.740 |
+| Worklet dispatch (8 threads) | 0.034 | 0.046 |
+| Worklet time to result | 1.957 | 2.429 |
+| fuse.js search | 752.882 | 770.432 |
 
 ## Development
 

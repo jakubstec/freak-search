@@ -29,10 +29,10 @@ function metadata(): BenchMetadata {
   };
 }
 
-async function publish(json: string): Promise<string> {
+async function publish(json: string): Promise<string | null> {
   const scriptURL = (NativeModules as { SourceCode?: { scriptURL?: string } }).SourceCode?.scriptURL;
   if (typeof scriptURL !== 'string' || !scriptURL.startsWith('http')) {
-    throw new Error('benchmark file publish needs a Metro http script URL');
+    return null;
   }
   const response = await fetch(`${new URL(scriptURL).origin}/freak-bench`, {
     method: 'POST',
@@ -61,7 +61,17 @@ export async function runDeviceBench(): Promise<DeviceBenchResult> {
       fuse.search(QUERY, { limit: LIMIT });
     },
   });
-  const file = await publish(JSON.stringify(report));
-  console.log(`freak-search bench wrote ${file}`);
-  return { report, file };
+  const json = JSON.stringify(report);
+  const file = await publish(json);
+  if (file !== null) return { report, file };
+
+  // iOS truncates long os_log messages. Emit small parts after the timed work.
+  const partSize = 400;
+  const count = Math.ceil(json.length / partSize);
+  const run = Date.now();
+  for (let part = 0; part < count; part += 1) {
+    const data = json.slice(part * partSize, (part + 1) * partSize);
+    console.log(`FREAK_BENCH_JSON ${run} ${part + 1}/${count} ${data}`);
+  }
+  return { report, file: `Report ${run} written to device log (${count} parts)` };
 }
