@@ -42,3 +42,23 @@ cat "$work/rss-kib"
 ```
 
 All 50 hook-owned thread pools should be gone. The separate parity check creates one short-lived index that can survive until Hermes garbage collection. A post-run sample with multiple pools' worth of idle workers indicates retained native indexes. Compare resident memory after warm-up and after the last unmount as a supporting measurement. Allocator caches and the JavaScript heap can retain pages even after the underlying indexes are destroyed.
+
+## Compare a JS substring loop, native worklet and fuse.js
+
+With the example pods installed and an iOS simulator booted, run these commands from the repository root. Set `simulator` to its UDID. This builds the comparison entry point separately and installs it as the example app on that simulator.
+
+```sh
+work=$(mktemp -d)
+xcodebuild -workspace example/ios/FreakSearchExample.xcworkspace -scheme FreakSearchExample \
+  -configuration Release -destination "id=$simulator" -derivedDataPath "$work" \
+  ENTRY_FILE=qa/compareSearch.js build
+xcrun simctl install "$simulator" "$work/Build/Products/Release-iphonesimulator/FreakSearchExample.app"
+xcrun simctl spawn "$simulator" log stream --level info \
+  --predicate 'subsystem == "com.facebook.react.log" AND composedMessage CONTAINS "SEARCH_COMPARE"' \
+  > "$work/comparison.log" &
+stream=$!
+sleep 1
+xcrun simctl launch --terminate-running-process "$simulator" freaksearch.example
+```
+
+When the app displays **Finished**, stop the stream with `kill "$stream"`. The log contains metadata and six summaries with raw samples, one for each engine and query. Reinstall the normal example build to return to the Search and Bench tabs.

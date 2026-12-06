@@ -4,6 +4,26 @@ Typo-tolerant search for React Native lists. Give `useSearch` your contacts and 
 
 ## Search 40,000 contacts
 
+![Plain JavaScript substring search and Freak Search on the same contacts](docs/media/js-loop-comparison.gif)
+
+**Left: a plain JS loop on Hermes. Right: Freak Search on an eight-thread worklet.** Both search the same names and email addresses. Watch the final edit from `john` to `jhon`: the substring search returns an empty list, while fuzzy search still returns 20 suggestions.
+
+### Plain JavaScript vs. fuzzy search
+
+Each cell shows **median / p95 time to result** in milliseconds, followed by the number of hits returned (limit 20). The recording shows individual calls. This table uses a separate iPhone 17 simulator run, Release Hermes on an Apple M5 Pro.
+
+| Engine | `john` · matching substring | `jhon` · typo |
+| --- | ---: | ---: |
+| Plain JS: `for` + `includes()` | 0.015 / 0.022 ms · 20 hits | 3.906 / 3.969 ms · 0 hits |
+| Freak Search: worklet | 1.965 / 3.079 ms · 20 hits | 2.144 / 2.753 ms · 20 hits |
+| fuse.js 7.5.0: JS thread | 667.634 / 677.444 ms · 20 hits | 744.613 / 752.762 ms · 20 hits |
+
+For `john`, the JS loop stops as soon as it finds 20 matches in input order. For `jhon`, it examines all 40,000 contacts. The fuzzy engines rank candidates and return scores and match ranges. This corpus repeats common names, so early exit particularly favors the literal search for `john`.
+
+All engines prepare their data before timing. The loop lowercases names and email addresses once. Each query gets one warm-up and 21 measured calls per engine, with engine order rotating between rounds. Worklet timing includes dispatch and return to JS. Rendering is outside the measurement. [Raw samples](benchmarks/ios-simulator-js-loop.json) · [Simulator comparison entry point](example/qa/compareSearch.js)
+
+### Comparing the two fuzzy engines
+
 ![The same contact search running with fuse.js and Freak Search](docs/media/search-comparison.gif)
 
 **Left: fuse.js on the JS thread. Right: native search on a worklet.** Two runs on an iPhone 17 Pro simulator are shown side by side at playback speed. Each replays `j` → `jh` → `jho` → `jhon` automatically. The timer measures a single search call until its hits return. Both finish with Jon Snow (#2) first. The table below summarizes a separate run that repeats the final query.
