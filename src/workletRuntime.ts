@@ -23,46 +23,36 @@ export interface SearchRuntime {
   release(): void;
 }
 
-// Nitro installs HybridObject boxing on import. One runtime per index.
-// The worklet queue keeps a weak reference, so an in-flight call must retain the host object until it settles.
+// Keep one idle worker across remounts. Concurrent sessions get their own
+// queue, and a released queue becomes reusable only after its last search.
+let idleWorker: WorkletRuntime | undefined;
+
 export function createSearchRuntime(): SearchRuntime {
   const { createWorkletRuntime, runOnRuntimeAsync } = loadWorklets();
-  let runtime: WorkletRuntime | undefined = createWorkletRuntime({ name: 'freak-search' });
-  // The queue stores a weak ref. This set is the strong ref for calls already scheduled.
-  const retained = new Set<WorkletRuntime>();
+  const worker = idleWorker ?? createWorkletRuntime({ name: 'freak-search' });
+  idleWorker = undefined;
   let released = false;
+  let pending = 0;
 
-  function finish(current: WorkletRuntime): void {
-    retained.delete(current);
-    if (released && retained.size === 0) runtime = undefined;
+  function recycle(): void {
+    if (released && pending === 0) idleWorker ??= worker;
   }
 
   return {
-    search(index, query, options) {
-      const current = runtime;
-      if (current == null || released) return Promise.resolve([]);
-      retained.add(current);
-      let pending: Promise<FreakSearchHit[]>;
+    async search(index, query, options) {
+      if (released) return [];
+      pending += 1;
       try {
-        pending = runOnRuntimeAsync(current, searchOnWorklet, index, query, options);
-      } catch (error) {
-        finish(current);
-        return Promise.reject(error);
+        return await runOnRuntimeAsync(worker, searchOnWorklet, index, query, options);
+      } finally {
+        pending -= 1;
+        recycle();
       }
-      return pending.then(
-        (hits) => {
-          finish(current);
-          return hits;
-        },
-        (error: unknown) => {
-          finish(current);
-          throw error;
-        },
-      );
     },
     release() {
+      if (released) return;
       released = true;
-      if (retained.size === 0) runtime = undefined;
+      recycle();
     },
   };
 }

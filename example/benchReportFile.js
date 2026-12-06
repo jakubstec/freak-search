@@ -4,7 +4,13 @@ const path = require('path');
 const TEXT_FIELDS = ['deviceModel', 'osVersion', 'platform', 'buildConfiguration', 'jsEngine'];
 
 function timed(value) {
-  return typeof value?.p50Ms === 'number' && typeof value?.p95Ms === 'number' && value.samplesMs?.length > 0;
+  return (
+    Number.isFinite(value?.p50Ms) && value.p50Ms >= 0 &&
+    Number.isFinite(value.p95Ms) && value.p95Ms >= value.p50Ms &&
+    Array.isArray(value.samplesMs) && value.samplesMs.length > 0 &&
+    value.count === value.samplesMs.length &&
+    value.samplesMs.every((sample) => Number.isFinite(sample) && sample >= 0)
+  );
 }
 
 function writeBenchReportFile(directory, json) {

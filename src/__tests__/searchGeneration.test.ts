@@ -162,6 +162,17 @@ describe('LatestSearch', () => {
     expect(executed).toEqual(['jho']);
   });
 
+  test('a ready index runs even if the previous index never becomes ready', async () => {
+    const search = new LatestSearch<undefined, string>();
+    const published: string[] = [];
+    const run = async (job: { query: string }) => job.query;
+    const publish = (_job: unknown, result: string) => published.push(result);
+    search.submit('old', undefined, deferred<void>().promise, run, publish, () => {});
+    search.submit('new', undefined, Promise.resolve(), run, publish, () => {});
+    await flush();
+    expect(published).toEqual(['new']);
+  });
+
   test('a failed in-flight scan does not drop the newest keystroke', async () => {
     const first = deferred<string[]>();
     const search = new LatestSearch<undefined, string[]>();

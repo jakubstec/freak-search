@@ -10,7 +10,7 @@ import {
 } from './createIndex';
 import type { FreakSearchHit, FreakSearchOptions } from './FreakIndex.nitro';
 import { createNativeIndex } from './nativeIndex';
-import { LatestSearch, type SearchJob } from './searchGeneration';
+import { LatestSearch } from './searchGeneration';
 import { createSearchRuntime, type SearchRuntime } from './workletRuntime';
 
 export interface UseSearchResult {
@@ -21,7 +21,8 @@ export interface UseSearchResult {
 interface SearchSession<T> {
   readonly native: ReturnType<typeof createNativeIndex>;
   readonly index: ReturnType<typeof createIndexWith<T>>;
-  runtime: SearchRuntime | null;
+  readonly runtime: SearchRuntime;
+  pending: Promise<void> | null;
   readonly keyNames: readonly string[];
 }
 
@@ -35,77 +36,78 @@ function nativeOptions(options: SearchOptions | undefined): FreakSearchOptions {
 function openSession<T>(documents: readonly T[], options: CreateIndexOptions<T>): SearchSession<T> {
   const keyNames = indexKeyNames(options.keys);
   const native = createNativeIndex();
-  return {
-    native,
-    index: createIndexWith(native, documents, options),
-    runtime: createSearchRuntime(),
-    keyNames,
-  };
+  try {
+    return {
+      native,
+      index: createIndexWith(native, documents, options),
+      runtime: createSearchRuntime(),
+      pending: null,
+      keyNames,
+    };
+  } catch (error) {
+    native.dispose();
+    throw error;
+  }
 }
 
 export function useSearch<T>(documents: readonly T[], options: CreateIndexOptions<T>): UseSearchResult {
   const sessionRef = useRef<SearchSession<T> | null>(null);
-  if (sessionRef.current == null) sessionRef.current = openSession(documents, options);
-  const session = sessionRef.current;
-
   const documentsRef = useRef(documents);
+  const initialOptions = useRef(options);
   const requestRef = useRef<{ query: string; options: FreakSearchOptions } | null>(null);
-  const alive = useRef(true);
   const searches = useRef(new LatestSearch<FreakSearchOptions, FreakSearchHit[]>());
   const [results, setResults] = useState<readonly SearchHit[]>([]);
 
-  const enqueueRef = useRef<(query: string, options: FreakSearchOptions) => void>(() => {});
-  enqueueRef.current = (query: string, options: FreakSearchOptions) => {
-    requestRef.current = { query, options };
-    const publish = (_job: SearchJob<FreakSearchOptions>, hits: FreakSearchHit[]) => {
-      if (!alive.current) return;
-      setResults(mapNativeHits(hits, session.keyNames));
-    };
+  const enqueue = useCallback((query: string, searchOptions: FreakSearchOptions) => {
+    requestRef.current = { query, options: searchOptions };
+    const session = sessionRef.current;
+    if (!session) return;
     searches.current.submit(
       query,
-      options,
+      searchOptions,
       session.index.ready,
       (job) => {
-        const runtime = session.runtime;
-        if (runtime == null) return Promise.reject(new Error('search runtime is not ready'));
-        return runtime.search(session.native, job.query, job.options);
+        const result = session.runtime.search(session.native, job.query, job.options);
+        session.pending = result.then(() => {}, () => {});
+        return result;
       },
-      publish,
+      (_job, hits) => setResults(mapNativeHits(hits, session.keyNames)),
       () => session.native.cancel(),
     );
-  };
+  }, []);
 
   useEffect(() => {
-    const current = session;
+    const session = openSession(documentsRef.current, initialOptions.current);
     const generation = searches.current;
-    alive.current = true;
-    const created = current.runtime == null;
-    if (current.runtime == null) current.runtime = createSearchRuntime();
+    sessionRef.current = session;
     const pending = requestRef.current;
-    if (created && pending) enqueueRef.current(pending.query, pending.options);
+    if (pending) enqueue(pending.query, pending.options);
     return () => {
-      alive.current = false;
-      generation.invalidate(() => current.native.cancel());
-      const runtime = current.runtime;
-      current.runtime = null;
-      runtime?.release();
+      sessionRef.current = null;
+      generation.invalidate(() => session.native.cancel());
+      session.runtime.release();
+      // The scheduler allows one scan per session. Both outcomes release the
+      // Nitro wrapper after its last scheduled call has finished using it.
+      const dispose = () => session.native.dispose();
+      if (session.pending) void session.pending.then(dispose);
+      else dispose();
     };
-  }, [session]);
+  }, [enqueue]);
 
   useEffect(() => {
-    if (documentsRef.current === documents) return;
-    documentsRef.current = documents;
+    const session = sessionRef.current;
+    if (!session || documentsRef.current === documents) return;
     searches.current.invalidate(() => session.native.cancel());
     session.index.setDocuments(documents);
+    documentsRef.current = documents;
     setResults([]);
     const pending = requestRef.current;
-    if (pending) enqueueRef.current(pending.query, pending.options);
-  }, [documents, session]);
+    if (pending) enqueue(pending.query, pending.options);
+  }, [documents, enqueue]);
 
   const search = useCallback((query: string, searchOptions?: SearchOptions) => {
-    if (!alive.current) return;
-    enqueueRef.current(query, nativeOptions(searchOptions));
-  }, []);
+    enqueue(query, nativeOptions(searchOptions));
+  }, [enqueue]);
 
   return { results, search };
 }

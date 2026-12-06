@@ -15,6 +15,21 @@
 
 namespace margelo::nitro::freaksearch {
 
+std::shared_ptr<freak::Index> HybridFreakIndex::acquireIndex() {
+  std::lock_guard lock(lifecycle_);
+  if (!index_) throw std::runtime_error("Index has been disposed");
+  return index_;
+}
+
+void HybridFreakIndex::dispose() {
+  std::shared_ptr<freak::Index> retired;
+  {
+    std::lock_guard lock(lifecycle_);
+    retired = std::move(index_);
+  }
+  if (retired) retired->cancel();
+}
+
 void HybridFreakIndex::setDocuments(
     const std::vector<std::string>& ids,
     const std::vector<std::vector<std::string>>& fields,
@@ -25,8 +40,10 @@ void HybridFreakIndex::setDocuments(
   for (std::size_t key = 0; key < weights.size(); ++key) {
     keys.push_back({std::to_string(key), weights[key]});
   }
-  index_->set_documents(std::vector<std::string>(ids), keys, fields);
-  documents_loaded_ = true;
+  auto snapshot = freak::build_snapshot(ids, keys, fields);
+  std::lock_guard lock(lifecycle_);
+  if (!index_) throw std::runtime_error("Index has been disposed");
+  index_->set_snapshot(std::move(snapshot));
 }
 
 std::vector<FreakSearchHit> HybridFreakIndex::search(const std::string& query, const FreakSearchOptions& options) {
@@ -35,7 +52,7 @@ std::vector<FreakSearchHit> HybridFreakIndex::search(const std::string& query, c
   if (options.maxScore.has_value()) search_options.max_score = *options.maxScore;
 
   // `search_cancellable` takes the next generation, so a concurrent `cancel()` can abort this scan.
-  const freak::SearchResult found = index_->search_cancellable(query, search_options);
+  const freak::SearchResult found = acquireIndex()->search_cancellable(query, search_options);
   if (!found.completed()) return {};
   const std::vector<freak::SearchHit>& hits = found.hits;
   std::vector<FreakSearchHit> result;
@@ -57,16 +74,18 @@ std::vector<FreakSearchHit> HybridFreakIndex::search(const std::string& query, c
 }
 
 void HybridFreakIndex::cancel() {
-  index_->cancel();
+  acquireIndex()->cancel();
 }
 
 void HybridFreakIndex::setThreadCount(double threads) {
-  if (documents_loaded_) throw std::invalid_argument("setThreadCount must be called before setDocuments");
-  index_ = std::make_unique<freak::Index>(::freaksearch::thread_count_from_js(threads));
+  std::lock_guard lock(lifecycle_);
+  if (!index_) throw std::runtime_error("Index has been disposed");
+  if (index_->snapshot()) throw std::invalid_argument("setThreadCount must be called before setDocuments");
+  index_ = std::make_shared<freak::Index>(::freaksearch::thread_count_from_js(threads));
 }
 
 double HybridFreakIndex::threadCount() {
-  return static_cast<double>(index_->thread_count());
+  return static_cast<double>(acquireIndex()->thread_count());
 }
 
 std::string HybridFreakIndex::deviceModel() {

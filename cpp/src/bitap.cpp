@@ -11,6 +11,12 @@ constexpr std::size_t kChunkLen = 32;
 // Keeps `pattern_len + text_len` and `finish + 2` within int32 range.
 constexpr std::size_t kMaxTextLen = static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max() / 2);
 
+// The right edge can exceed INT32_MAX before it is clamped to the field.
+constexpr std::uint32_t right_edge(std::uint32_t location, std::int32_t radius) noexcept {
+  return location + static_cast<std::uint32_t>(radius);
+}
+static_assert(right_edge(kMaxTextLen, kMaxTextLen + kChunkLen) == 2147483678u);
+
 void convert_mask_to_indices(
     const std::vector<std::uint8_t>& mask, std::size_t min_len, std::vector<MatchRange>& out) {
   std::size_t start = 0;
@@ -215,7 +221,7 @@ BitapSearcher::ChunkResult BitapSearcher::search_chunk(
       if (calculate_score(
               static_cast<std::uint32_t>(errors),
               pattern_len_u32,
-              static_cast<std::uint32_t>(expected_location + bin_mid),
+              right_edge(expected_location_u32, bin_mid),
               expected_location_u32) <=
           current_threshold) {
         bin_min = bin_mid;
@@ -227,9 +233,8 @@ BitapSearcher::ChunkResult BitapSearcher::search_chunk(
     bin_max = bin_mid;
 
     std::int32_t start = std::max(1, expected_location - bin_mid + 1);
-    const std::int32_t finish = options_.find_all_matches
-                                    ? text_len
-                                    : std::min(expected_location + bin_mid, text_len) + pattern_len;
+    const auto window_end = std::min(right_edge(expected_location_u32, bin_mid), static_cast<std::uint32_t>(text_len));
+    const std::int32_t finish = options_.find_all_matches ? text_len : static_cast<std::int32_t>(window_end) + pattern_len;
 
     const std::size_t needed = static_cast<std::size_t>(finish + 2);
     if (scratch.bit_arr.capacity() < needed) scratch.bit_arr.reserve(needed);
