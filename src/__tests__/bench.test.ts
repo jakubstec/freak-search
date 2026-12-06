@@ -76,4 +76,37 @@ describe('bench report', () => {
     });
     await expect(runBenchmark({ ...request(() => 0), metadata: { ...metadata, buildConfiguration: '' } })).rejects.toThrow(/buildConfiguration/);
   });
+  test.each(['success', 'runtime setup failure', 'search failure'])('releases each native index on %s', async (scenario) => {
+    const base = request(() => 0);
+    const opened: NativeBenchIndex[] = [];
+    const released: NativeBenchIndex[] = [];
+    let runtimeReleases = 0;
+    const run = runBenchmark({
+      ...base,
+      threadCounts: [1, 2],
+      openNative() {
+        expect(released).toHaveLength(opened.length);
+        const index = base.openNative();
+        opened.push(index);
+        return index;
+      },
+      releaseNative(index) { released.push(index); },
+      openWorklet() {
+        if (scenario === 'runtime setup failure') throw new Error(scenario);
+        return {
+          async search() {
+            if (scenario === 'search failure') throw new Error(scenario);
+            return [];
+          },
+          release() { runtimeReleases += 1; },
+        };
+      },
+    });
+    if (scenario === 'success') await run;
+    else await expect(run).rejects.toThrow(scenario);
+    expect(opened).toHaveLength(3);
+    expect(released).toEqual(opened);
+    expect(runtimeReleases).toBe(scenario === 'runtime setup failure' ? 0 : 1);
+  });
+
 });
