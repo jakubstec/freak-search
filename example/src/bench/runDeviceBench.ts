@@ -13,8 +13,7 @@ export interface DeviceBenchResult {
 const QUERY = 'jhon';
 const LIMIT = 20;
 
-function metadata(): BenchMetadata {
-  const native = createNativeIndex();
+function metadata(native: ReturnType<typeof createNativeIndex>): BenchMetadata {
   const engine = readJsEngine(globalThis as { HermesInternal?: { getRuntimeProperties?: () => Record<string, string> } });
   const release = (Platform.constants as { Release?: string }).Release;
   const osVersion = Platform.OS === 'android' && typeof release === 'string' && release.length > 0 ? release : String(Platform.Version);
@@ -45,17 +44,27 @@ async function publish(json: string): Promise<string | null> {
 
 export async function runDeviceBench(): Promise<DeviceBenchResult> {
   const fuse = createWebIndex(CONTACTS, INDEX_OPTIONS);
+  const probe = createNativeIndex();
+  let device: BenchMetadata;
+  let threadCounts: number[];
+  try {
+    device = metadata(probe);
+    threadCounts = threadCountsForHardware(probe.threadCount());
+  } finally {
+    probe.dispose();
+  }
   const report = await runBenchmark({
     documents: CONTACTS,
     options: INDEX_OPTIONS,
     query: QUERY,
     limit: LIMIT,
-    threadCounts: threadCountsForHardware(createNativeIndex().threadCount()),
+    threadCounts,
     buildIterations: 5,
     searchIterations: 21,
-    metadata: metadata(),
+    metadata: device,
     now: () => (globalThis as unknown as { performance: { now(): number } }).performance.now(),
-    openNative: () => createNativeIndex(),
+    openNative: createNativeIndex,
+    releaseNative: (index) => index.dispose(),
     openWorklet: () => createSearchRuntime(),
     searchWithFuse: () => {
       fuse.search(QUERY, { limit: LIMIT });
