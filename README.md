@@ -47,7 +47,7 @@ Open **Bench → Run benchmark** in the example. With Metro, the host writes the
 
 ## Try the example
 
-Use Node 22.13+ on the 22.x line, 24.3+ on the 24.x line, or 26+. From a checkout on macOS with Xcode and Bundler installed, run:
+Use Node 22.22.2+ on the 22.x line, 24.15.0+ on the 24.x line, or 26+. From a checkout on macOS with Xcode and Bundler installed, run:
 
 ```sh
 npm ci
