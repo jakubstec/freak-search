@@ -1,7 +1,7 @@
 {
   "name": "react-native-freak-search",
   "version": "0.1.0",
-  "description": "Typo-tolerant search for React Native with a parallel C++ index and worklet support",
+  "description": "On-device fuzzy search for React Native and web with typo-tolerant autocomplete, weighted fields and match highlighting",
   "main": "./lib/module/index.js",
   "types": "./lib/typescript/src/index.d.ts",
   "react-native": "./src/index.ts",
@@ -53,6 +53,11 @@
     "ios",
     "android",
     "fuzzy-search",
+    "offline-search",
+    "autocomplete",
+    "search-as-you-type",
+    "react-native-web",
+    "fuse.js",
     "search",
     "nitro-modules"
   ],
