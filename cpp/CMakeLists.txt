@@ -117,6 +117,7 @@ if(FREAK_BUILD_TESTS)
     tests/search_results_test.cpp
     tests/search_score_test.cpp
     tests/snapshot_test.cpp
+    tests/staged_documents_test.cpp
     tests/test_main.cpp
     tests/smoke_test.cpp
   )

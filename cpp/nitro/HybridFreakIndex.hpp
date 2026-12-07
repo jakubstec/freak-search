@@ -1,6 +1,7 @@
 #pragma once
 
 #include "HybridFreakIndexSpec.hpp"
+#include "staged_documents.hpp"
 
 #include <freak/search.h>
 
@@ -27,9 +28,18 @@ class HybridFreakIndex : public HybridFreakIndexSpec {
   std::string buildConfiguration() override;
 
  private:
+  void loadHybridMethods() override;
+  void beginDocumentReplacement(double recordCount, double fieldCount);
+  void appendDocumentReplacement(double column, double offset, std::vector<std::string> values);
+  void finishDocumentReplacement(const std::vector<double>& weights);
+  void publishSnapshot(std::shared_ptr<const freak::Snapshot> snapshot);
   std::shared_ptr<freak::Index> acquireIndex();
+
+  enum class BuildMode { Fresh, Direct, Staged };
   std::mutex lifecycle_;
   std::shared_ptr<freak::Index> index_ = std::make_shared<freak::Index>();
+  BuildMode build_mode_ = BuildMode::Fresh;
+  std::unique_ptr<StagedDocuments> staged_documents_;
   bool configuration_locked_ = false;
   freak::NormalizeOptions normalize_options_;
   freak::SearchOptions search_options_;

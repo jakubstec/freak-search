@@ -15,6 +15,44 @@
 
 namespace margelo::nitro::freaksearch {
 
+void HybridFreakIndex::loadHybridMethods() {
+  HybridFreakIndexSpec::loadHybridMethods();
+  registerHybrids(this, [](Prototype& prototype) {
+    prototype.registerHybridMethod("beginDocumentReplacement", &HybridFreakIndex::beginDocumentReplacement);
+    prototype.registerHybridMethod("appendDocumentReplacement", &HybridFreakIndex::appendDocumentReplacement);
+    prototype.registerHybridMethod("finishDocumentReplacement", &HybridFreakIndex::finishDocumentReplacement);
+  });
+}
+
+void HybridFreakIndex::beginDocumentReplacement(double recordCount, double fieldCount) {
+  const auto records = projection_size_from_js(recordCount);
+  const auto fields = projection_size_from_js(fieldCount);
+  std::lock_guard lock(lifecycle_);
+  if (!index_) throw std::runtime_error("Index has been disposed");
+  if (build_mode_ != BuildMode::Fresh) throw std::logic_error("Expected a fresh projection candidate");
+  staged_documents_ = std::make_unique<StagedDocuments>(records, fields);
+  build_mode_ = BuildMode::Staged;
+  configuration_locked_ = true;
+}
+
+void HybridFreakIndex::appendDocumentReplacement(double column, double offset, std::vector<std::string> values) {
+  std::lock_guard lock(lifecycle_);
+  if (!staged_documents_) throw std::logic_error("Projection is not accepting chunks");
+  staged_documents_->append(projection_size_from_js(column), projection_size_from_js(offset), std::move(values));
+}
+
+void HybridFreakIndex::finishDocumentReplacement(const std::vector<double>& weights) {
+  std::unique_ptr<StagedDocuments> documents;
+  freak::NormalizeOptions normalize_options;
+  {
+    std::lock_guard lock(lifecycle_);
+    if (!staged_documents_) throw std::logic_error("Projection is not ready to build");
+    documents = std::move(staged_documents_);
+    normalize_options = normalize_options_;
+  }
+  publishSnapshot(std::move(*documents).build(weights, normalize_options));
+}
+
 std::shared_ptr<freak::Index> HybridFreakIndex::acquireIndex() {
   std::lock_guard lock(lifecycle_);
   if (!index_) throw std::runtime_error("Index has been disposed");
@@ -23,9 +61,11 @@ std::shared_ptr<freak::Index> HybridFreakIndex::acquireIndex() {
 
 void HybridFreakIndex::dispose() {
   std::shared_ptr<freak::Index> retired;
+  std::unique_ptr<StagedDocuments> abandoned;
   {
     std::lock_guard lock(lifecycle_);
     retired = std::move(index_);
+    abandoned = std::move(staged_documents_);
   }
   if (retired) retired->cancel();
 }
@@ -54,19 +94,19 @@ void HybridFreakIndex::setDocuments(
   {
     std::lock_guard lock(lifecycle_);
     if (!index_) throw std::runtime_error("Index has been disposed");
+    if (build_mode_ == BuildMode::Staged) throw std::logic_error("Cannot set documents on a staged candidate");
+    build_mode_ = BuildMode::Direct;
     configuration_locked_ = true;
     normalize_options = normalize_options_;
   }
-  // The columnar bridge has no key paths yet. Match keys are column indexes.
-  std::vector<freak::KeySpec> keys;
-  keys.reserve(weights.size());
-  for (std::size_t key = 0; key < weights.size(); ++key) {
-    keys.push_back({std::to_string(key), weights[key]});
-  }
-  auto snapshot = freak::build_snapshot(ids, keys, fields, normalize_options);
+  publishSnapshot(build_document_snapshot(ids, fields, weights, normalize_options));
+}
+
+void HybridFreakIndex::publishSnapshot(std::shared_ptr<const freak::Snapshot> snapshot) {
   std::lock_guard lock(lifecycle_);
   if (!index_) throw std::runtime_error("Index has been disposed");
   index_->set_snapshot(std::move(snapshot));
+  build_mode_ = BuildMode::Direct;
 }
 
 std::vector<FreakSearchHit> HybridFreakIndex::search(const std::string& query, const FreakSearchOptions& options) {
@@ -113,6 +153,7 @@ void HybridFreakIndex::cancel() {
 void HybridFreakIndex::setThreadCount(double threads) {
   std::lock_guard lock(lifecycle_);
   if (!index_) throw std::runtime_error("Index has been disposed");
+  if (build_mode_ == BuildMode::Staged) throw std::invalid_argument("setThreadCount must be called before staging documents");
   if (index_->snapshot()) throw std::invalid_argument("setThreadCount must be called before setDocuments");
   index_ = std::make_shared<freak::Index>(::freaksearch::thread_count_from_js(threads));
 }
