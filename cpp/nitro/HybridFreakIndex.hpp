@@ -13,6 +13,7 @@ class HybridFreakIndex : public HybridFreakIndexSpec {
  public:
   HybridFreakIndex() : HybridObject(TAG) {}
 
+  void configure(const FreakIndexOptions& options) override;
   void setDocuments(
       const std::vector<std::string>& ids,
       const std::vector<std::vector<std::string>>& fields,
@@ -29,6 +30,9 @@ class HybridFreakIndex : public HybridFreakIndexSpec {
   std::shared_ptr<freak::Index> acquireIndex();
   std::mutex lifecycle_;
   std::shared_ptr<freak::Index> index_ = std::make_shared<freak::Index>();
+  bool configuration_locked_ = false;
+  freak::NormalizeOptions normalize_options_;
+  freak::SearchOptions search_options_;
 };
 
 }  // namespace margelo::nitro::freaksearch

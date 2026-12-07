@@ -54,3 +54,18 @@ TEST_CASE("JS thread count must be an integer from 1 to 64") {
   CHECK_THROWS_AS(freaksearch::thread_count_from_js(1.5), std::invalid_argument);
   CHECK_THROWS_AS(freaksearch::thread_count_from_js(65.0), std::invalid_argument);
 }
+
+TEST_CASE("JS matcher options stay in the threshold and uint32_t length domains") {
+  CHECK(freaksearch::threshold_from_js(0.0) == 0.0);
+  CHECK(freaksearch::threshold_from_js(1.0) == 1.0);
+  CHECK_THROWS_AS(freaksearch::threshold_from_js(-0.1), std::invalid_argument);
+  CHECK_THROWS_AS(freaksearch::threshold_from_js(1.1), std::invalid_argument);
+  CHECK_THROWS_AS(freaksearch::threshold_from_js(std::numeric_limits<double>::quiet_NaN()), std::invalid_argument);
+
+  constexpr auto max_length = std::numeric_limits<std::uint32_t>::max();
+  CHECK(freaksearch::min_match_char_length_from_js(1.0) == 1u);
+  CHECK(freaksearch::min_match_char_length_from_js(static_cast<double>(max_length)) == max_length);
+  CHECK_THROWS_AS(freaksearch::min_match_char_length_from_js(static_cast<double>(max_length) + 1.0), std::invalid_argument);
+  CHECK_THROWS_AS(freaksearch::min_match_char_length_from_js(1.5), std::invalid_argument);
+  CHECK_THROWS_AS(freaksearch::min_match_char_length_from_js(0.0), std::invalid_argument);
+}

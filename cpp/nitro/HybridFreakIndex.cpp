@@ -30,29 +30,62 @@ void HybridFreakIndex::dispose() {
   if (retired) retired->cancel();
 }
 
+void HybridFreakIndex::configure(const FreakIndexOptions& options) {
+  const double threshold = ::freaksearch::threshold_from_js(options.threshold);
+  const auto min_match_char_length = ::freaksearch::min_match_char_length_from_js(options.minMatchCharLength);
+  std::lock_guard lock(lifecycle_);
+  if (!index_) throw std::runtime_error("Index has been disposed");
+  if (configuration_locked_) throw std::invalid_argument("configure must be called once before setDocuments");
+  normalize_options_.is_case_sensitive = options.isCaseSensitive;
+  normalize_options_.ignore_diacritics = options.ignoreDiacritics;
+  search_options_.threshold = threshold;
+  search_options_.ignore_location = options.ignoreLocation;
+  search_options_.include_matches = options.includeMatches;
+  search_options_.min_match_char_length = min_match_char_length;
+  search_options_.query_mode = options.queryMode == QueryMode::ALLTERMS ? freak::QueryMode::AllTerms : freak::QueryMode::Whole;
+  configuration_locked_ = true;
+}
+
 void HybridFreakIndex::setDocuments(
     const std::vector<std::string>& ids,
     const std::vector<std::vector<std::string>>& fields,
     const std::vector<double>& weights) {
+  freak::NormalizeOptions normalize_options;
+  {
+    std::lock_guard lock(lifecycle_);
+    if (!index_) throw std::runtime_error("Index has been disposed");
+    configuration_locked_ = true;
+    normalize_options = normalize_options_;
+  }
   // The columnar bridge has no key paths yet. Match keys are column indexes.
   std::vector<freak::KeySpec> keys;
   keys.reserve(weights.size());
   for (std::size_t key = 0; key < weights.size(); ++key) {
     keys.push_back({std::to_string(key), weights[key]});
   }
-  auto snapshot = freak::build_snapshot(ids, keys, fields);
+  auto snapshot = freak::build_snapshot(ids, keys, fields, normalize_options);
   std::lock_guard lock(lifecycle_);
   if (!index_) throw std::runtime_error("Index has been disposed");
   index_->set_snapshot(std::move(snapshot));
 }
 
 std::vector<FreakSearchHit> HybridFreakIndex::search(const std::string& query, const FreakSearchOptions& options) {
+  const auto limit = ::freaksearch::limit_from_js(options.limit);
+  std::shared_ptr<freak::Index> index;
   freak::SearchOptions search_options;
-  search_options.limit = ::freaksearch::limit_from_js(options.limit);
-  if (options.maxScore.has_value()) search_options.max_score = *options.maxScore;
+  {
+    std::lock_guard lock(lifecycle_);
+    if (!index_) throw std::runtime_error("Index has been disposed");
+    // An unconfigured index has no snapshot. Starting a build freezes its defaults.
+    if (!configuration_locked_) return {};
+    index = index_;
+    search_options = search_options_;
+  }
+  search_options.limit = limit;
+  search_options.max_score = options.maxScore;
 
   // `search_cancellable` takes the next generation, so a concurrent `cancel()` can abort this scan.
-  const freak::SearchResult found = acquireIndex()->search_cancellable(query, search_options);
+  const freak::SearchResult found = index->search_cancellable(query, search_options);
   if (!found.completed()) return {};
   const std::vector<freak::SearchHit>& hits = found.hits;
   std::vector<FreakSearchHit> result;
