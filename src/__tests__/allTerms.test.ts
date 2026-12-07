@@ -78,6 +78,58 @@ describe('allTerms', () => {
   });
 });
 
+it('validates, copies and coalesces ranges for fields with identity folding offsets', () => {
+  const text = 'Éléon';
+  const ranges = [[0, 0], [1, 1], [1, 2], [4, 4]] as const;
+  const remapped = remapToOriginal(text, ranges, fold);
+  expect(remapped).toEqual([[0, 2], [4, 4]]);
+  expect(remapped[1]).not.toBe(ranges[3]);
+  expect(() => remapToOriginal(text, [[0, 5]], fold)).toThrow('outside the normalized field');
+  expect(() => remapToOriginal(text, [[0.5, 1]], fold)).toThrow('does not land in the original field');
+  expect(remapToOriginal(text, [[0, 0.9999999999999999]], fold)).toEqual([[0, 1]]);
+  expect(remapToOriginal(text, [[-0, -0]], fold)).toEqual([[0, 0]]);
+});
+
+describe('limited web allTerms match ranges', () => {
+  const options = {
+    keys: ['detail', 'name'],
+    getId: (document: { id: string }) => document.id,
+    queryMode: 'allTerms' as const,
+    threshold: 0,
+    ignoreLocation: true,
+  };
+
+  it('coalesces matches in declaration order across identity and expanded folds', () => {
+    const index = createWebIndex(
+      [{ id: 'old', name: 'Jose\u0301Straße', detail: 'JOSÉSTRASSE' }],
+      options,
+    );
+    const hits = index.search('jose strasse', { limit: 1 });
+    const matches = [
+      { key: 'detail', indices: [[0, 10]] },
+      { key: 'name', indices: [[0, 10]] },
+    ];
+    expect(hits[0]?.matches).toEqual(matches);
+    index.setDocuments([{ id: 'new', name: 'JoséStraße', detail: 'jose strasse' }]);
+    expect(index.search('jose strasse', { limit: 1 })[0]?.matches).toEqual([
+      { key: 'detail', indices: [[0, 3], [5, 11]] },
+      { key: 'name', indices: [[0, 9]] },
+    ]);
+    expect(hits[0]?.matches).toEqual(matches);
+  });
+
+  it.each(['alpha ΟΣ', 'alpha beta ΟΣ'])('validates matches in a discarded field %s', (name) => {
+    const documents = [{ id: 'keep', name: 'alpha beta' }, { id: 'drop', name }];
+    const index = createWebIndex(documents, options);
+    expect(() => index.search('alpha beta', { limit: 1 }))
+      .toThrow('folded field does not match fuse.js on this string');
+
+    const withoutMatches = createWebIndex(documents, { ...options, includeMatches: false });
+    expect(withoutMatches.search('alpha beta', { limit: 1 }).map(({ id, matches }) => ({ id, matches })))
+      .toEqual([{ id: 'keep', matches: [] }]);
+  });
+});
+
 it.each(fixture.cases)('matches the shared ordinary Fuse oracle for $id', ({ options, query, searchOptions, expected }) => {
   const { documents, keys } = fixture.corpus;
   const index = createWebIndex(documents, { ...options, keys, queryMode: 'allTerms', getId: (doc) => doc.id });
