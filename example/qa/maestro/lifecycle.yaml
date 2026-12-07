@@ -1,0 +1,32 @@
+appId: freaksearch.example
+name: Restore an active search and reopen the directory
+---
+- launchApp
+- tapOn:
+    id: screen-directory
+- tapOn:
+    id: directory-query
+- inputText: "billing"
+- assertVisible: "John Smith"
+- assertNotVisible: "José García"
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- assertVisible: "John Smith"
+- assertNotVisible: "Jon Snow"
+- repeat:
+    times: 3
+    commands:
+      - tapOn: "(?i)Show archive"
+      - assertVisible: "No contacts found"
+      - tapOn: "(?i)Show contacts"
+      - assertVisible: "John Smith"
+      - assertNotVisible: "Jon Snow"
+- tapOn:
+    id: screen-bench
+- assertVisible:
+    id: bench-run
+- tapOn:
+    id: screen-directory
+- assertVisible: "Jon Snow"
+- assertVisible: "José García"
