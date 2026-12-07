@@ -1,0 +1,39 @@
+appId: freaksearch.example
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: screen-search
+- tapOn:
+    id: query
+- inputText: smith
+- assertVisible: John Smith
+- tapOn:
+    id: screen-directory
+- tapOn:
+    id: screen-search
+- assertVisible: John Smith
+- tapOn:
+    id: query
+- eraseText: 5
+- inputText: jose garcia
+- assertVisible: Jose Garcia
+- tapOn:
+    id: query
+- eraseText: 11
+- inputText: jos
+- eraseText: 3
+- inputText: zzzzz
+- assertNotVisible: John Smith
+- tapOn:
+    id: query
+- eraseText: 5
+- inputText: john
+- assertVisible: John Smith
+- tapOn:
+    id: screen-directory
+- tapOn:
+    id: screen-search
+- assertVisible:
+    id: query
+- assertVisible: John Smith

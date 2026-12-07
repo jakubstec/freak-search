@@ -1,3 +1,13 @@
+# Mobile UI flows
+
+Build and install the example app (`freaksearch.example`) on an iOS simulator or Android emulator. A Debug build needs its Metro server running. With Maestro CLI on your path, run the suite from the repository root, replacing the device ID with the simulator UDID or the emulator serial:
+
+```sh
+maestro --device "$DEVICE_ID" test example/qa/maestro
+```
+
+The directory flow checks ranked name matches, accent folding, email search, empty results and switching collections with an active query. The lifecycle flow sends the app to the background and returns to the same search, then opens the directory again after visiting the benchmark screen. The search flow exercises edits and tab navigation on the 40,000-contact screen.
+
 # Search lifecycle on an iOS simulator
 
 From the repository root, install the example's iOS pods and boot an iOS simulator. Pass its UDID as the destination. The commands below build the normal Release binary in a temporary directory, then install a separate copy with a test entry point.
