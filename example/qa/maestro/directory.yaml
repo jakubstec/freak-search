@@ -1,0 +1,56 @@
+appId: freaksearch.example
+name: Search contacts and switch collections
+---
+- launchApp:
+    stopApp: true
+- tapOn:
+    id: screen-directory
+- assertVisible: "John Smith"
+- assertVisible: "Smith & Co"
+- tapOn:
+    id: directory-query
+- inputText: "smith"
+- assertVisible:
+    text: "John Smith"
+    above:
+      text: "Smith & Co"
+      above: "Jon Snow"
+- assertNotVisible: "Johannes Berg"
+- assertNotVisible: "José García"
+- tapOn: "(?i)Show archive"
+- assertVisible: "Ada Smith"
+- assertNotVisible: "Lee Park"
+- assertNotVisible: "John Smith"
+- tapOn: "(?i)Show contacts"
+- assertVisible: "John Smith"
+- assertNotVisible: "Ada Smith"
+- tapOn: "(?i)Clear"
+- assertVisible: "Johannes Berg"
+- tapOn:
+    id: directory-query
+- inputText: "jose garcia"
+- assertVisible: "José García"
+- assertVisible: "Johannes Berg"
+- assertNotVisible: "Smith & Co"
+- tapOn: "(?i)Clear"
+- tapOn:
+    id: directory-query
+- inputText: "billing"
+- assertVisible: "John Smith"
+- assertNotVisible: "Jon Snow"
+- tapOn: "(?i)Show archive"
+- assertVisible: "No contacts found"
+- tapOn: "(?i)Clear"
+- assertVisible: "Lee Park"
+- tapOn:
+    id: directory-query
+- inputText: "zzzzz"
+- assertVisible: "No contacts found"
+- tapOn:
+    id: screen-search
+- tapOn:
+    id: screen-directory
+- assertVisible: "Contacts"
+- assertVisible: "John Smith"
+- assertVisible: "José García"
+- assertNotVisible: "No contacts found"
