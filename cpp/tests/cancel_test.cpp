@@ -253,3 +253,37 @@ TEST_CASE("Index survives concurrent snapshot swaps, cancellations, and queries 
 }
 
 }  // TEST_SUITE("cancel")
+
+TEST_CASE("allTerms cancels between pool batches and does not publish an intermediate intersection") {
+  constexpr std::size_t kRecords = 8192u;
+  const auto snap = freak::build_snapshot(
+      std::vector<std::string>(kRecords, "id"),
+      Keys{{"name", 1.0}},
+      Cols{std::vector<std::string>(kRecords, std::string(200u, 'a'))});
+  freak::Index idx(4);
+  idx.set_snapshot(snap);
+  const freak::SearchOptions opts{.limit = 2u, .query_mode = freak::QueryMode::AllTerms};
+  const auto jobs_before = idx.dispatched_job_count();
+  std::atomic<bool> finished{false};
+  std::thread canceller([&] {
+    while (idx.dispatched_job_count() < jobs_before + 2u) {
+      if (finished.load(std::memory_order_acquire)) return;
+      std::this_thread::yield();
+    }
+    (void)idx.cancel();
+  });
+  const auto result = idx.search_cancellable(std::string("a ") + std::string(kHeavyQuery), opts);
+  finished.store(true, std::memory_order_release);
+  canceller.join();
+  CHECK(result.cancelled());
+  CHECK(result.hits.empty());
+  CHECK(idx.dispatched_job_count() == jobs_before + 2u);
+  CHECK(idx.last_scanned_fields() >= kRecords);
+  CHECK(idx.last_scanned_fields() < 2u * kRecords);
+
+  const auto retried = idx.search_cancellable("a aa", opts);
+  REQUIRE(retried.completed());
+  REQUIRE(retried.hits.size() == 2u);
+  CHECK(retried.hits[0].record_index == 0u);
+  CHECK(retried.hits[1].record_index == 1u);
+}

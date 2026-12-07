@@ -13,11 +13,14 @@
 #error NitroModules cannot be found! Are you sure you installed NitroModules properly?
 #endif
 
+// Forward declaration of `FreakIndexOptions` to properly resolve imports.
+namespace margelo::nitro::freaksearch { struct FreakIndexOptions; }
 // Forward declaration of `FreakSearchHit` to properly resolve imports.
 namespace margelo::nitro::freaksearch { struct FreakSearchHit; }
 // Forward declaration of `FreakSearchOptions` to properly resolve imports.
 namespace margelo::nitro::freaksearch { struct FreakSearchOptions; }
 
+#include "FreakIndexOptions.hpp"
 #include <string>
 #include <vector>
 #include "FreakSearchHit.hpp"
@@ -54,6 +57,7 @@ namespace margelo::nitro::freaksearch {
 
     public:
       // Methods
+      virtual void configure(const FreakIndexOptions& options) = 0;
       virtual void setDocuments(const std::vector<std::string>& ids, const std::vector<std::vector<std::string>>& fields, const std::vector<double>& weights) = 0;
       virtual std::vector<FreakSearchHit> search(const std::string& query, const FreakSearchOptions& options) = 0;
       virtual void cancel() = 0;

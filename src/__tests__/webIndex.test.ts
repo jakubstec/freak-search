@@ -1,4 +1,5 @@
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, jest, test } from '@jest/globals';
+import Fuse from 'fuse.js';
 
 import type { IndexKey } from '../createIndex';
 import { createWebIndex } from '../webIndex';
@@ -202,5 +203,160 @@ describe('web index collection and limit', () => {
   test.each([-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 1e20])('rejects limit %s', (limit) => {
     const index = createWebIndex([{ id: '1', name: 'John Smith' }], { getId: (document) => document.id, keys });
     expect(() => index.search('john', { limit })).toThrow(/non-negative integer/);
+  });
+});
+
+describe('web index owns projected fields', () => {
+  test('keeps the first getter value for both Fuse and match range remapping', () => {
+    let reads = 0;
+    const source = [{
+      id: 'first',
+      profile: {
+        get name() {
+          reads += 1;
+          return reads === 1 ? 'Straße Müller' : 'different text';
+        },
+      },
+    }];
+    const index = createWebIndex(source, {
+      getId: (document) => document.id,
+      keys: ['profile.name'],
+      threshold: 0,
+    });
+    const first = index.search('muller');
+    expect(first).toHaveLength(1);
+    expect(first[0]?.matches).toEqual([{ key: 'profile.name', indices: [[7, 12]] }]);
+    expect(index.search('muller')).toEqual(first);
+    expect(reads).toBe(1);
+  });
+
+  test('uses the captured source after mutation and after a failed rebuild', () => {
+    let reads = 0;
+    let name = 'Jose\u0301 Garci\u0301a';
+    const original = {
+      id: 'old',
+      get name() {
+        reads += 1;
+        return name;
+      },
+    };
+    const index = createWebIndex([original], {
+      getId: (document) => document.id,
+      keys: ['name'],
+      threshold: 0,
+    });
+    name = 'x';
+    expect(() => index.setDocuments([
+      { id: 'first', name: 'Smith & Co' },
+      { id: 'second', get name(): string { throw new Error('build failed'); } },
+    ])).toThrow('build failed');
+    const hits = index.search('garcia');
+    expect(hits.map(({ id, matches }) => ({ id, matches }))).toEqual([
+      { id: 'old', matches: [{ key: 'name', indices: [[6, 12]] }] },
+    ]);
+    expect(reads).toBe(1);
+    index.setDocuments([]);
+    expect(index.search('garcia')).toEqual([]);
+    expect(index.search('')).toEqual([]);
+  });
+
+  test('uses ranked record indices when only the combined score clears the limit and score filter', () => {
+    const documents = [
+      { id: 'shared', first: 'john', last: '' },
+      { id: 'shared', first: '', last: 'smith' },
+      { id: 'combined', first: 'johm', last: 'smith' },
+    ];
+    const index = createWebIndex(documents, {
+      getId: (document) => document.id,
+      keys: ['last', 'first'],
+      queryMode: 'allTerms',
+    });
+    const hits = index.search('john smith', { limit: 1, maxScore: 0.3 });
+    expect(hits).toHaveLength(1);
+    expect(hits[0]?.id).toBe('combined');
+    expect(hits[0]?.score).toBeCloseTo(0.25, 6);
+    expect(hits[0]?.matches).toEqual([
+      { key: 'last', indices: [[0, 4]] },
+      { key: 'first', indices: [[0, 2]] },
+    ]);
+    expect(hits[0]).not.toHaveProperty('recordIndex');
+    index.setDocuments([{ id: 'replacement', first: 'John', last: 'Smith' }]);
+    expect(index.search('smith\uFEFFjohn').map((hit) => hit.id)).toEqual(['replacement']);
+  });
+});
+
+describe('web collection replacement', () => {
+  const keys = ['name', 'contact.email'];
+  const options = { keys, getId: (doc: { id: string }) => doc.id, queryMode: 'allTerms' as const };
+  const doc = (id: string) => ({ id, name: 'José', contact: { email: 'Smith' } });
+
+  test('captures supplied callbacks and key paths once at construction', async () => {
+    let getIdReads = 0;
+    let keyReads = 0;
+    const index = createWebIndex([doc('old')], {
+      get getId() { getIdReads++; return options.getId; },
+      get keys() { keyReads++; return keys; },
+    });
+    index.setDocuments([doc('middle')]);
+    await index.setDocumentsAsync([doc('new')]);
+    expect([getIdReads, keyReads]).toEqual([1, 1]);
+    expect(index.search('jose')[0]?.id).toBe('new');
+  });
+
+  test('keeps the previous collection searchable and supersedes pending requests', async () => {
+    const index = createWebIndex([doc('old')], options);
+    const skipped = { ...doc('skipped'), get name(): string { throw new Error('unexpected projection'); } };
+    const settled: boolean[] = [];
+    const first = index.setDocumentsAsync([skipped]);
+    void first.then((published) => { settled.push(published); });
+    const second = index.setDocumentsAsync([doc('new')]);
+
+    expect(index.isReady()).toBe(true);
+    expect(index.search('smith jose')[0]?.id).toBe('old');
+    await Promise.resolve();
+    expect(settled).toEqual([false]);
+    await expect(second).resolves.toBe(true);
+    expect(index.search('smith jose')).toEqual(createWebIndex([doc('new')], options).search('smith jose'));
+
+    const third = index.setDocumentsAsync([skipped]);
+    void third.then((published) => { settled.push(published); });
+    index.setDocuments([]);
+    await Promise.resolve();
+    expect(settled).toEqual([false, false]);
+    expect(index.search('smith jose')).toEqual([]);
+  });
+
+  test('skips Fuse construction for projections superseded by a field getter', async () => {
+    const index = createWebIndex([doc('old')], options);
+    const builds = jest.spyOn(Fuse.prototype, 'setCollection');
+    try {
+      const stale = {
+        ...doc('stale'),
+        get name() {
+          index.setDocuments([doc('winner')]);
+          return 'José';
+        },
+      };
+      await expect(index.setDocumentsAsync([stale])).resolves.toBe(false);
+      expect(builds).toHaveBeenCalledTimes(1);
+      expect(index.search('jose')[0]?.id).toBe('winner');
+    } finally {
+      builds.mockRestore();
+    }
+  });
+
+  test('handles nested replacements, getter errors and recovery', async () => {
+    const index = createWebIndex([doc('old')], options);
+    const error = new Error('getter failed');
+    const invalid = { ...doc('invalid'), get name(): string { throw error; } };
+    await expect(index.setDocumentsAsync([invalid])).rejects.toBe(error);
+    expect(index.search('jose')[0]?.id).toBe('old');
+
+    const nested = { ...doc('outer'), get name() { index.setDocuments([doc('inner')]); return 'José'; } };
+    index.setDocuments([nested]);
+    expect(index.search('jose')[0]?.id).toBe('inner');
+    const superseded = { ...doc('stale'), get name(): string { index.setDocuments([doc('winner')]); throw error; } };
+    await expect(index.setDocumentsAsync([superseded])).resolves.toBe(false);
+    expect(index.search('jose')[0]?.id).toBe('winner');
   });
 });

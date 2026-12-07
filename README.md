@@ -8,7 +8,7 @@ Use `useSearch` for interactive suggestions on iOS and Android. It runs queries 
 
 | Platform | Search engine | Dependencies |
 | --- | --- | --- |
-| iOS and Android | C++ thread pool via Nitro Modules | `react-native-nitro-modules`; `react-native-worklets` for `useSearch` |
+| iOS and Android | C++ thread pool via Nitro Modules | `react-native-nitro-modules`; `react-native-worklets` for `useSearch` and background index updates |
 | Web | fuse.js on the JS thread | `fuse.js@7.5.0` |
 
 Install the library and its native peers in your React Native app:
@@ -19,7 +19,7 @@ npm install react-native-freak-search react-native-nitro-modules@0.37.2 react-na
 
 For web, install `fuse.js@7.5.0` alongside the library. To try a release candidate before publication, substitute the local `.tgz` path for `react-native-freak-search` in the install command.
 
-The example uses React Native 0.88.0, Nitro Modules 0.37.2 and Worklets 0.13.2. Native apps using the hook need the `react-native-worklets/plugin` Babel plugin and a native rebuild. Expo apps need a custom development build. [Example Babel configuration](example/babel.config.js)
+The example uses React Native 0.88.0, Nitro Modules 0.37.2 and Worklets 0.13.2. Native apps using the hook or background index updates need the `react-native-worklets/plugin` Babel plugin and a native rebuild. Expo apps need a custom development build. [Example Babel configuration](example/babel.config.js)
 
 The index keeps a copy of the searchable fields in memory. It suits collections that get searched frequently between updates. For data already in SQLite, frequent full rebuilds or full-text document search, consider SQLite FTS5. Native text normalization covers ASCII, Latin-1 and Latin Extended-A.
 
@@ -151,14 +151,33 @@ console.log(hit?.id, hit?.matches[0]?.indices); // '42', [[0, 3]]
 - **Ranking.** Lower scores rank first. Ties follow input order. `limit` caps the number of hits and `maxScore` filters weak results.
 - **Fields.** Use string field paths, including dotted paths, and optional positive weights. IDs are strings. Each `matches` entry contains a field key and inclusive UTF-16 ranges in the original string.
 - **Updates.** `index.setDocuments(documents)` synchronously rebuilds the collection. `index.ready` resolves immediately and `index.isReady()` returns true for the current engines.
-- **Matching options.** Native supports the defaults below. The web adapter also accepts overrides.
+- **Matching options.** Pass the options below when creating the index or mounting the hook. Native and web accept the same settings. By default, each query is matched as a whole.
 
 | Option | Default |
 | --- | --- |
+| `queryMode` | `'whole'` |
 | `threshold` | `0.6` |
 | `ignoreDiacritics`, `ignoreLocation`, `includeMatches` | `true` |
 | `isCaseSensitive` | `false` |
 | `minMatchCharLength` | `1` |
+
+### Replace a large collection
+
+Call `setDocumentsAsync` on an index returned by `createIndex` to keep the current collection searchable while preparing its replacement. On iOS and Android with the updated native library and React Native Worklets, the index reads documents in batches and builds the replacement on a worker. Pass a dense array and keep its order, indexed fields and IDs stable until the Promise settles.
+
+```ts
+const update = index.setDocumentsAsync(nextContacts);
+const currentHits = index.search('smith');
+const published = await update;
+```
+
+The Promise resolves to `true` when the replacement becomes searchable, or `false` if a newer `setDocuments` or `setDocumentsAsync` call supersedes it before publication. A failed replacement rejects its Promise and leaves the last published collection available. On web, on older native builds, and when Worklets is unavailable, the method builds synchronously on the calling thread and can block input.
+
+### Search for words across fields
+
+Set `queryMode: 'allTerms'` to find every word in any indexed field, in any order. For example, `smith john` can match a contact with `firstName: 'John'` and `lastName: 'Smith'`. Each distinct word uses the same fuzzy matching settings as a whole query. The index averages the per-word scores, applies `maxScore` and returns the best `limit` hits. Results highlight matching ranges in each original field. More distinct words can require additional scans.
+
+Set `includeMatches: false` for a ranked list with empty highlight arrays. `threshold` accepts finite values from 0 to 1. `minMatchCharLength` accepts integers from 1 to 4,294,967,295. Both platforms reject values outside these ranges.
 
 ## Development
 

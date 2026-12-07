@@ -9,7 +9,7 @@ PODS:
     - React-Core-prebuilt
   - fmt (12.1.0):
     - ReactNativeDependencies
-  - FreakSearch (0.1.0):
+  - FreakSearch (0.2.0):
     - hermes-engine
     - NitroModules
     - RCTRequired
@@ -2147,7 +2147,7 @@ SPEC CHECKSUMS:
   fast_float: 7c925d1cebf8328d4018d061f49377e9f887e3b4
   FBLazyVector: fdebac2dfe9c53bca49f8218fbdf1e24e36c8be0
   fmt: ba0886e864ebb21d14c98b2e12e164b8002f5b93
-  FreakSearch: 94b866e1e2d15062a8701133d77cff23dce4739e
+  FreakSearch: 6943a2f38b012c00f91151b1a4b93167a82eee17
   glog: 3cf7cb46f743c4bc758ae3e6d9c15bd1b4cfd6d4
   hermes-engine: 6a00d96909f1648698fe5419972fe3c9e628755e
   NitroModules: f1a11047ebbb0202a7d0033d6e99ad0527d34b00

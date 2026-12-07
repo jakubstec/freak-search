@@ -1,7 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
 
 import { createIndexWith, type ColumnarIndex } from '../createIndex';
-import type { FreakSearchHit, FreakSearchOptions } from '../FreakIndex.nitro';
+import type { FreakIndexOptions, FreakSearchHit, FreakSearchOptions } from '../FreakIndex.nitro';
 
 const contacts = [
   { id: '1', name: 'John Smith', email: 'john@x.com' },
@@ -18,9 +18,14 @@ function options() {
 }
 
 class FakeIndex implements ColumnarIndex {
+  readonly configurations: FreakIndexOptions[] = [];
   readonly documents: Array<{ ids: string[]; fields: string[][]; weights: number[] }> = [];
   readonly searches: Array<{ query: string; options: FreakSearchOptions }> = [];
   hits: FreakSearchHit[] = [];
+
+  configure(configuration: FreakIndexOptions): void {
+    this.configurations.push({ ...configuration });
+  }
 
   setDocuments(ids: string[], fields: string[][], weights: number[]): void {
     this.documents.push({
@@ -130,24 +135,62 @@ describe('createIndexWith', () => {
     expect(index.isReady()).toBe(true);
   });
 
-  test('accepts matcher options only when they are the native defaults', () => {
+  test('sets the package defaults, including for explicitly undefined options', () => {
     const fake = new FakeIndex();
-    expect(() =>
-      createIndexWith(fake, contacts, { ...options(), threshold: 0.6, ignoreDiacritics: true, includeMatches: true }),
-    ).not.toThrow();
-    expect(fake.documents).toHaveLength(1);
+    createIndexWith(fake, contacts, { ...options(), threshold: undefined, includeMatches: undefined });
+    expect(fake.configurations).toEqual([{
+      threshold: 0.6,
+      ignoreDiacritics: true,
+      ignoreLocation: true,
+      isCaseSensitive: false,
+      includeMatches: true,
+      minMatchCharLength: 1,
+      queryMode: 'whole',
+    }]);
+  });
+
+  test('configures the native handle once for both the original and replaced documents', () => {
+    const fake = new FakeIndex();
+    const configuration = {
+      threshold: 0,
+      ignoreDiacritics: false,
+      ignoreLocation: false,
+      isCaseSensitive: true,
+      includeMatches: false,
+      minMatchCharLength: 0xFFFFFFFF,
+      queryMode: 'allTerms',
+    } as const;
+    const index = createIndexWith(fake, contacts, { ...options(), ...configuration });
+    index.setDocuments(contacts.slice(2));
+    index.search('José García');
+
+    expect(fake.configurations).toEqual([configuration]);
+    expect(fake.documents[1]?.ids).toEqual(['3', '4', '5']);
+    expect(fake.searches).toEqual([{ query: 'José García', options: {} }]);
   });
 
   test.each([
-    ['threshold', 0.4],
-    ['includeMatches', false],
-    ['ignoreDiacritics', false],
-    ['ignoreLocation', false],
-    ['isCaseSensitive', true],
-    ['minMatchCharLength', 2],
-  ] as const)('rejects non-default %s', (name, value) => {
+    ['threshold', Number.NaN],
+    ['threshold', Infinity],
+    ['threshold', -0.01],
+    ['threshold', 1.01],
+    ['threshold', '0.2'],
+    ['threshold', null],
+    ['includeMatches', 1],
+    ['ignoreDiacritics', null],
+    ['ignoreLocation', 'false'],
+    ['isCaseSensitive', 0],
+    ['minMatchCharLength', 0],
+    ['minMatchCharLength', 1.5],
+    ['minMatchCharLength', 2 ** 32],
+    ['minMatchCharLength', '2'],
+    ['queryMode', 'tokens'],
+    ['queryMode', null],
+  ] as const)('rejects invalid %s before reading documents (%s)', (name, value) => {
     const fake = new FakeIndex();
-    expect(() => createIndexWith(fake, contacts, { ...options(), [name]: value })).toThrow(new RegExp(name));
+    const getId = () => { throw new Error('document accessed'); };
+    expect(() => createIndexWith(fake, contacts, { ...options(), getId, [name]: value })).toThrow(new RegExp(name));
+    expect(fake.configurations).toHaveLength(0);
     expect(fake.documents).toHaveLength(0);
   });
 

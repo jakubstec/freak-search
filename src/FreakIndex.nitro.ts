@@ -1,5 +1,17 @@
 import type { HybridObject } from 'react-native-nitro-modules';
 
+export type QueryMode = 'whole' | 'allTerms';
+
+export interface FreakIndexOptions {
+  readonly threshold: number;
+  readonly ignoreDiacritics: boolean;
+  readonly ignoreLocation: boolean;
+  readonly isCaseSensitive: boolean;
+  readonly includeMatches: boolean;
+  readonly minMatchCharLength: number;
+  readonly queryMode: QueryMode;
+}
+
 export interface FreakSearchOptions {
   readonly limit?: number;
   readonly maxScore?: number;
@@ -26,6 +38,8 @@ export interface FreakIndex extends HybridObject<{
   ios: 'c++';
   android: 'c++';
 }> {
+  // Applies to the object and its worklet calls. Call once before setDocuments.
+  configure(options: FreakIndexOptions): void;
   setDocuments(ids: string[], fields: string[][], weights: number[]): void;
   search(query: string, options: FreakSearchOptions): FreakSearchHit[];
   // Bumps the native generation so an in-flight `search` stops and publishes nothing.

@@ -1,6 +1,6 @@
-import { type CreateIndexOptions, type SearchIndex } from './createIndex';
+import { type CreateIndexOptions, type UpdatableSearchIndex } from './createIndex';
 import { createWebIndex } from './webIndex';
 
-export function createSearchIndex<T>(documents: readonly T[], options: CreateIndexOptions<T>): SearchIndex<T> {
+export function createSearchIndex<T>(documents: readonly T[], options: CreateIndexOptions<T>): UpdatableSearchIndex<T> {
   return createWebIndex(documents, options);
 }

@@ -14,6 +14,7 @@ namespace margelo::nitro::freaksearch {
     HybridObject::loadHybridMethods();
     // load custom methods/properties
     registerHybrids(this, [](Prototype& prototype) {
+      prototype.registerHybridMethod("configure", &HybridFreakIndexSpec::configure);
       prototype.registerHybridMethod("setDocuments", &HybridFreakIndexSpec::setDocuments);
       prototype.registerHybridMethod("search", &HybridFreakIndexSpec::search);
       prototype.registerHybridMethod("cancel", &HybridFreakIndexSpec::cancel);

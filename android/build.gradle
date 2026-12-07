@@ -25,6 +25,11 @@ apply from: "./fix-prefab.gradle"
 
 if (isNewArchitectureEnabled()) {
   apply plugin: "com.facebook.react"
+
+  react {
+    // Limit Codegen to this library's sources when dependencies are installed in the checkout.
+    jsRootDir = file("../src")
+  }
 }
 
 def getExtOrDefault(name) {

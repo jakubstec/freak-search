@@ -4,6 +4,7 @@ import type { ColumnarIndex } from './createIndex';
 import type { FreakSearchHit, FreakSearchOptions } from './FreakIndex.nitro';
 
 type WorkletsModule = typeof import('react-native-worklets');
+type WorkletIndex = Pick<ColumnarIndex, 'search'>;
 
 function loadWorklets(): WorkletsModule {
   try {
@@ -13,13 +14,13 @@ function loadWorklets(): WorkletsModule {
   }
 }
 
-function searchOnWorklet(index: ColumnarIndex, query: string, options: FreakSearchOptions): FreakSearchHit[] {
+function searchOnWorklet(index: WorkletIndex, query: string, options: FreakSearchOptions): FreakSearchHit[] {
   'worklet';
   return index.search(query, options);
 }
 
 export interface SearchRuntime {
-  search(index: ColumnarIndex, query: string, options: FreakSearchOptions): Promise<FreakSearchHit[]>;
+  search(index: WorkletIndex, query: string, options: FreakSearchOptions): Promise<FreakSearchHit[]>;
   release(): void;
 }
 

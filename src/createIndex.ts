@@ -1,16 +1,13 @@
-import type { FreakSearchHit, FreakSearchOptions } from './FreakIndex.nitro';
+import { DocumentReplacements } from './documentReplacements';
+import type { FreakIndexOptions, FreakSearchHit, FreakSearchOptions } from './FreakIndex.nitro';
+import { assertDefaultIndexOptions, resolveIndexOptions } from './indexOptions';
+import { parseKeys, projectDocuments, readField, readId, type ParsedKey } from './projection';
 
 export type IndexKey = string | { readonly name: string; readonly weight?: number };
 
-export interface CreateIndexOptions<T> {
+export interface CreateIndexOptions<T> extends Partial<FreakIndexOptions> {
   readonly getId: (document: T) => string;
   readonly keys: readonly IndexKey[];
-  readonly threshold?: number;
-  readonly ignoreDiacritics?: boolean;
-  readonly ignoreLocation?: boolean;
-  readonly isCaseSensitive?: boolean;
-  readonly includeMatches?: boolean;
-  readonly minMatchCharLength?: number;
 }
 
 export interface SearchOptions {
@@ -36,93 +33,16 @@ export interface SearchIndex<T> {
   search(query: string, options?: SearchOptions): SearchHit[];
 }
 
+export interface UpdatableSearchIndex<T> extends SearchIndex<T> {
+  setDocumentsAsync(documents: readonly T[]): Promise<boolean>;
+}
+
 /** Subset of the Nitro object the document API calls. Tests pass a fake. */
 export interface ColumnarIndex {
+  dispose?(): void;
+  configure?(options: FreakIndexOptions): void;
   setDocuments(ids: string[], fields: string[][], weights: number[]): void;
   search(query: string, options: FreakSearchOptions): FreakSearchHit[];
-}
-
-interface ParsedKey {
-  readonly name: string;
-  readonly weight: number;
-}
-
-function rejectUnless<T>(name: string, value: T | undefined, expected: T): void {
-  if (value === undefined || Object.is(value, expected)) return;
-  throw new Error(`${name} is ${String(value)}, but the native bridge only supports the default (${String(expected)})`);
-}
-
-function assertNativeDefaults(options: {
-  readonly threshold?: number;
-  readonly ignoreDiacritics?: boolean;
-  readonly ignoreLocation?: boolean;
-  readonly isCaseSensitive?: boolean;
-  readonly includeMatches?: boolean;
-  readonly minMatchCharLength?: number;
-}): void {
-  rejectUnless('threshold', options.threshold, 0.6);
-  rejectUnless('ignoreDiacritics', options.ignoreDiacritics, true);
-  rejectUnless('ignoreLocation', options.ignoreLocation, true);
-  rejectUnless('isCaseSensitive', options.isCaseSensitive, false);
-  rejectUnless('includeMatches', options.includeMatches, true);
-  rejectUnless('minMatchCharLength', options.minMatchCharLength, 1);
-}
-
-export function parseKeys(keys: readonly IndexKey[]): ParsedKey[] {
-  if (keys.length === 0) throw new Error('keys must contain at least one field');
-  const seen = new Set<string>();
-  return keys.map((key) => {
-    const name = typeof key === 'string' ? key : key.name;
-    // `null` is not "omitted". fuse.js rejects it; `??` would index it at weight 1.
-    const weight = typeof key === 'string' ? 1 : key.weight === undefined ? 1 : key.weight;
-    if (typeof name !== 'string' || name.length === 0 || name.split('.').some((part) => part.length === 0)) {
-      throw new Error('key name must be a non-empty path');
-    }
-    if (seen.has(name)) throw new Error(`duplicate key '${name}'`);
-    seen.add(name);
-    if (!Number.isFinite(weight) || weight <= 0) {
-      throw new Error(`weight for '${name}' must be a finite number greater than 0`);
-    }
-    return { name, weight };
-  });
-}
-
-function stringifyScalar(value: number | boolean | bigint): string {
-  if (typeof value === 'bigint') return value.toString();
-  if (typeof value === 'boolean') return value ? 'true' : 'false';
-  // fuse.js `baseToString` keeps the sign of -0. `String(-0)` is "0".
-  if (Object.is(value, -0)) return '-0';
-  return String(value);
-}
-
-export function readField(document: unknown, path: string): string {
-  const parts = path.split('.');
-  let current: unknown = document;
-  for (const part of parts) {
-    if (Array.isArray(current)) {
-      throw new Error(`key '${path}' points at an array; this index stores one string per key`);
-    }
-    if (current == null || typeof current !== 'object') return '';
-    current = (current as Record<string, unknown>)[part];
-  }
-  if (current == null) return '';
-  if (typeof current === 'string') return current;
-  if (typeof current === 'number' || typeof current === 'boolean' || typeof current === 'bigint') {
-    return stringifyScalar(current);
-  }
-  if (Array.isArray(current)) {
-    throw new Error(`key '${path}' points at an array; this index stores one string per key`);
-  }
-  throw new Error(`key '${path}' must be a string, number, boolean, or bigint`);
-}
-
-export function readId(id: string, index: number): string {
-  if (typeof id !== 'string') throw new Error(`getId must return a string (document ${index})`);
-  return id;
-}
-
-export function indexKeyNames(keys: readonly IndexKey[]): readonly string[] {
-  return parseKeys(keys).map((key) => key.name);
 }
 
 // The bridge labels a match with the column index ("0"), not the key path.
@@ -144,16 +64,61 @@ export function mapNativeHits(hits: readonly FreakSearchHit[], keyNames: readonl
   }));
 }
 
-class DocumentIndex<T> implements SearchIndex<T> {
+interface ReplacementCandidate {
+  readonly index: ColumnarIndex;
+  begin(recordCount: number, fieldCount: number): void;
+  append(column: number, offset: number, values: string[]): void;
+  finish(weights: number[]): Promise<void>;
+  discard(): Promise<void>;
+}
+
+export interface DocumentReplacementRuntime {
+  createCandidate(options: FreakIndexOptions): Promise<ReplacementCandidate>;
+  yieldToReactNative(): Promise<void>;
+  retire(index: ColumnarIndex): Promise<void>;
+}
+
+interface NativeReplacement {
+  createIndex(): ColumnarIndex;
+  createRuntime(index: ColumnarIndex): DocumentReplacementRuntime | undefined;
+}
+
+interface ActiveHandle {
+  readonly index: ColumnarIndex;
+  readers: number;
+}
+
+const MAX_CHUNK_SIZE = 2048;
+const TURN_BUDGET_MS = 4;
+
+function projectionTime(): number {
+  const { performance } = globalThis as { performance?: { now(): number } };
+  return performance?.now() ?? Date.now();
+}
+
+function configureIndex(index: ColumnarIndex, options: FreakIndexOptions): void {
+  if (index.configure === undefined) assertDefaultIndexOptions(options);
+  else index.configure(options);
+}
+
+class DocumentIndex<T> implements UpdatableSearchIndex<T> {
   readonly ready: Promise<void> = Promise.resolve();
-  private readonly keyNames: readonly string[];
-  private readonly weights: readonly number[];
+  readonly keyNames: readonly string[];
+  private readonly weights: number[];
+  private active: ActiveHandle;
+  private runtime: DocumentReplacementRuntime | null | undefined;
+  private readonly replacements = new DocumentReplacements<T>((documents, generation) =>
+    this.replaceDocuments(documents, generation),
+  );
 
   constructor(
-    private readonly native: ColumnarIndex,
+    native: ColumnarIndex,
     private readonly getId: (document: T) => string,
-    keys: readonly ParsedKey[],
+    private readonly keys: readonly ParsedKey[],
+    private readonly options: FreakIndexOptions,
+    private readonly replacement?: NativeReplacement,
   ) {
+    this.active = { index: native, readers: 0 };
     this.keyNames = keys.map((key) => key.name);
     this.weights = keys.map((key) => key.weight);
   }
@@ -163,16 +128,128 @@ class DocumentIndex<T> implements SearchIndex<T> {
   }
 
   setDocuments(documents: readonly T[]): void {
-    const ids = documents.map((document, index) => readId(this.getId(document), index));
-    const fields = this.keyNames.map((name) => documents.map((document) => readField(document, name)));
-    this.native.setDocuments(ids, fields, this.weights.slice());
+    this.replaceSynchronously(documents, this.replacements.register());
+  }
+
+  private replaceSynchronously(documents: readonly T[], generation: number): boolean {
+    const { ids, fields } = projectDocuments(documents, this.getId, this.keys);
+    if (!this.replacements.isCurrent(generation)) return false;
+
+    // A search can be suspended in a user-supplied option getter. Keep its snapshot intact.
+    if (this.active.readers === 0 || this.replacement === undefined) {
+      this.active.index.setDocuments(ids, fields, this.weights.slice());
+      return true;
+    }
+
+    const candidate = this.replacement.createIndex();
+    try {
+      configureIndex(candidate, this.options);
+      candidate.setDocuments(ids, fields, this.weights.slice());
+      if (!this.replacements.isCurrent(generation)) {
+        this.retire(candidate);
+        return false;
+      }
+      this.publish(candidate);
+      return true;
+    } catch (error) {
+      this.retire(candidate);
+      throw error;
+    }
+  }
+
+  setDocumentsAsync(documents: readonly T[]): Promise<boolean> {
+    return this.replacements.enqueue(documents);
+  }
+
+  private replaceDocuments(documents: readonly T[], generation: number): boolean | Promise<boolean> {
+    if (this.runtime === undefined) {
+      this.runtime = this.replacement?.createRuntime(this.active.index) ?? null;
+    }
+    if (!this.replacements.isCurrent(generation)) return false;
+    return this.runtime === null
+      ? this.replaceSynchronously(documents, generation)
+      : this.replaceAsynchronously(documents, generation, this.runtime);
+  }
+
+  private async replaceAsynchronously(
+    documents: readonly T[],
+    generation: number,
+    runtime: DocumentReplacementRuntime,
+  ): Promise<boolean> {
+    const isCurrent = () => this.replacements.isCurrent(generation);
+    const candidate = await runtime.createCandidate(this.options);
+    let published = false;
+    try {
+      if (!isCurrent()) return false;
+      const getId = this.getId;
+      const length = documents.length;
+      const columnCount = this.keys.length + 1;
+      candidate.begin(length, this.keys.length);
+      let column = 0;
+      let offset = 0;
+      while (length > 0 && column < columnCount) {
+        if (!isCurrent()) return false;
+        const deadline = projectionTime() + TURN_BUDGET_MS;
+        do {
+          const key = this.keys[column - 1];
+          const count = Math.min(MAX_CHUNK_SIZE, length - offset);
+          const values = new Array<string>(count);
+          for (let i = 0; i < count; i += 1) {
+            const row = offset + i;
+            if (!(row in documents)) throw new Error(`expected a dense collection (document ${row})`);
+            const document = documents[row]!;
+            values[i] = key === undefined ? readId(getId(document), row) : readField(document, key);
+          }
+          if (!isCurrent()) return false;
+          candidate.append(column, offset, values);
+          offset += count;
+          if (offset === length) {
+            column += 1;
+            offset = 0;
+          }
+        } while (column < columnCount && projectionTime() < deadline);
+        if (column < columnCount) await runtime.yieldToReactNative();
+      }
+      if (!isCurrent()) return false;
+      await candidate.finish(this.weights);
+      if (!isCurrent()) return false;
+      this.publish(candidate.index);
+      published = true;
+      return true;
+    } finally {
+      if (!published) await candidate.discard();
+    }
+  }
+
+  private publish(index: ColumnarIndex): void {
+    const previous = this.active;
+    this.active = { index, readers: 0 };
+    if (previous.readers === 0) this.retire(previous.index);
+  }
+
+  private retire(index: ColumnarIndex): void {
+    if (this.runtime) {
+      void this.runtime.retire(index).catch(() => {
+        // The native wrapper also releases its resources when collected.
+      });
+    } else {
+      index.dispose?.();
+    }
   }
 
   search(query: string, options: SearchOptions = {}): SearchHit[] {
-    const nativeOptions: { limit?: number; maxScore?: number } = {};
-    if (options.limit !== undefined) nativeOptions.limit = options.limit;
-    if (options.maxScore !== undefined) nativeOptions.maxScore = options.maxScore;
-    return mapNativeHits(this.native.search(query, nativeOptions), this.keyNames);
+    const handle = this.active;
+    handle.readers += 1;
+    try {
+      const { limit, maxScore } = options;
+      const nativeOptions: { limit?: number; maxScore?: number } = {};
+      if (limit !== undefined) nativeOptions.limit = limit;
+      if (maxScore !== undefined) nativeOptions.maxScore = maxScore;
+      return mapNativeHits(handle.index.search(query, nativeOptions), this.keyNames);
+    } finally {
+      handle.readers -= 1;
+      if (handle.readers === 0 && handle !== this.active) this.retire(handle.index);
+    }
   }
 }
 
@@ -180,11 +257,16 @@ export function createIndexWith<T>(
   native: ColumnarIndex,
   documents: readonly T[],
   options: CreateIndexOptions<T>,
-): SearchIndex<T> {
-  if (typeof options.getId !== 'function') throw new Error('getId is required');
-  if (!Array.isArray(options.keys)) throw new Error('keys is required');
-  assertNativeDefaults(options);
-  const index = new DocumentIndex(native, options.getId, parseKeys(options.keys));
+  replacement?: NativeReplacement,
+): DocumentIndex<T> {
+  const { getId } = options;
+  if (typeof getId !== 'function') throw new Error('getId is required');
+  const { keys: indexKeys } = options;
+  if (!Array.isArray(indexKeys)) throw new Error('keys is required');
+  const resolvedOptions = resolveIndexOptions(options);
+  const keys = parseKeys(indexKeys);
+  configureIndex(native, resolvedOptions);
+  const index = new DocumentIndex(native, getId, keys, resolvedOptions, replacement);
   index.setDocuments(documents);
   return index;
 }
