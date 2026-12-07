@@ -150,7 +150,7 @@ console.log(hit?.id, hit?.matches[0]?.indices); // '42', [[0, 3]]
 
 - **Ranking.** Lower scores rank first. Ties follow input order. `limit` caps the number of hits and `maxScore` filters weak results.
 - **Fields.** Use string field paths, including dotted paths, and optional positive weights. IDs are strings. Each `matches` entry contains a field key and inclusive UTF-16 ranges in the original string.
-- **Updates.** `index.setDocuments(documents)` synchronously rebuilds the collection. `index.ready` resolves immediately and `index.isReady()` returns true for the current engines.
+- **Updates.** `index.setDocuments(documents)` synchronously rebuilds the collection. `index.ready` resolves immediately and `index.isReady()` returns true for the current engines. An opt-in background rebuild is planned for v2 on iOS and Android so the current collection stays searchable until its replacement is ready.
 - **Matching options.** Pass the options below when creating the index or mounting the hook. Native and web accept the same settings. By default, each query is matched as a whole.
 
 | Option | Default |
