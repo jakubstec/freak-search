@@ -1,6 +1,60 @@
 # react-native-freak-search
 
-Typo-tolerant search for React Native lists. Give `useSearch` your contacts and the fields to search. On iOS and Android it runs each query on a worklet, leaving the React Native JS thread available for the next keystroke. Web uses fuse.js.
+On-device fuzzy search for React Native and React Native Web. Use it for offline contact lookup, a product picker, or search-as-you-type filtering in a FlatList. The in-memory index ranks matches across weighted fields and returns character ranges for highlighting. For example, searching `jose` can match `José García` and return the range of the first name in the original string.
+
+Use `useSearch` for interactive suggestions on iOS and Android. It runs queries on a worklet so the React Native JS thread can handle the next keystroke. Use `createIndex` for synchronous queries. On web, both APIs use fuse.js 7.5.0.
+
+## Integration and platform support
+
+| Platform | Search engine | Dependencies |
+| --- | --- | --- |
+| iOS and Android | C++ thread pool via Nitro Modules | `react-native-nitro-modules`; `react-native-worklets` for `useSearch` |
+| Web | fuse.js on the JS thread | `fuse.js@7.5.0` |
+
+Install the library and its native peers in your React Native app:
+
+```sh
+npm install react-native-freak-search react-native-nitro-modules@0.37.2 react-native-worklets@0.13.2
+```
+
+For web, install `fuse.js@7.5.0` alongside the library. To try a release candidate before publication, substitute the local `.tgz` path for `react-native-freak-search` in the install command.
+
+The example uses React Native 0.88.0, Nitro Modules 0.37.2 and Worklets 0.13.2. Native apps using the hook need the `react-native-worklets/plugin` Babel plugin and a native rebuild. Expo apps need a custom development build. [Example Babel configuration](example/babel.config.js)
+
+The index keeps a copy of the searchable fields in memory. It suits collections that get searched frequently between updates. For data already in SQLite, frequent full rebuilds or full-text document search, consider SQLite FTS5. Native text normalization covers ASCII, Latin-1 and Latin Extended-A.
+
+## Search as you type
+
+```tsx
+import { FlatList, Text, TextInput } from 'react-native';
+import { useSearch } from 'react-native-freak-search';
+
+type Contact = { id: string; name: string; email: string };
+const options = {
+  getId: (contact: Contact) => contact.id,
+  keys: ['name', { name: 'email', weight: 0.5 }],
+};
+
+export function ContactSearch({ contacts }: { contacts: Contact[] }) {
+  const { results, search } = useSearch(contacts, options);
+
+  return (
+    <>
+      <TextInput
+        placeholder="Search contacts"
+        onChangeText={(text) => search(text, { limit: 20 })}
+      />
+      <FlatList
+        data={results}
+        keyExtractor={(hit) => hit.id}
+        renderItem={({ item }) => <Text>{item.id}</Text>}
+      />
+    </>
+  );
+}
+```
+
+On native, a new keystroke cancels the previous search. The hook publishes the latest result and releases the native index on unmount. Each hit contains the document ID, score and match ranges, so the app can look up the original record or highlight matching text.
 
 ## Search 40,000 contacts
 
@@ -81,39 +135,6 @@ npm run ios --workspace react-native-freak-search-example
 
 For Android, start an emulator or connect a device and run `npm run android --workspace react-native-freak-search-example` after `npm ci`. The **Search** tab includes the same 40,000 contacts as the benchmark.
 
-## Search as you type
-
-```tsx
-import { FlatList, Text, TextInput } from 'react-native';
-import { useSearch } from 'react-native-freak-search';
-
-type Contact = { id: string; name: string; email: string };
-const options = {
-  getId: (contact: Contact) => contact.id,
-  keys: ['name', { name: 'email', weight: 0.5 }],
-};
-
-export function ContactSearch({ contacts }: { contacts: Contact[] }) {
-  const { results, search } = useSearch(contacts, options);
-
-  return (
-    <>
-      <TextInput
-        placeholder="Search contacts"
-        onChangeText={(text) => search(text, { limit: 20 })}
-      />
-      <FlatList
-        data={results}
-        keyExtractor={(hit) => hit.id}
-        renderItem={({ item }) => <Text>{item.id}</Text>}
-      />
-    </>
-  );
-}
-```
-
-On native, a new keystroke cancels the previous search. The hook publishes the latest result and releases the native index on unmount. Each hit contains the document ID, score and match ranges, so the app can look up the original record or highlight matching text.
-
 ## Use a synchronous index
 
 ```ts
@@ -130,7 +151,7 @@ console.log(hit?.id, hit?.matches[0]?.indices); // '42', [[0, 3]]
 - **Ranking.** Lower scores rank first. Ties follow input order. `limit` caps the number of hits and `maxScore` filters weak results.
 - **Fields.** Use string field paths, including dotted paths, and optional positive weights. IDs are strings. Each `matches` entry contains a field key and inclusive UTF-16 ranges in the original string.
 - **Updates.** `index.setDocuments(documents)` synchronously rebuilds the collection. `index.ready` resolves immediately and `index.isReady()` returns true for the current engines.
-- **Matching options.** Pass the options below when creating the index or mounting the hook. Native and web accept the same settings.
+- **Matching options.** Pass the options below when creating the index or mounting the hook. Native and web accept the same settings. By default, each query is matched as a whole.
 
 | Option | Default |
 | --- | --- |
@@ -145,23 +166,6 @@ console.log(hit?.id, hit?.matches[0]?.indices); // '42', [[0, 3]]
 Set `queryMode: 'allTerms'` to find every word in any indexed field, in any order. For example, `smith john` can match a contact with `firstName: 'John'` and `lastName: 'Smith'`. Each distinct word uses the same fuzzy matching settings as a whole query. The index averages the per-word scores, applies `maxScore` and returns the best `limit` hits. Results highlight matching ranges in each original field. More distinct words can require additional scans.
 
 Set `includeMatches: false` for a ranked list with empty highlight arrays. `threshold` accepts finite values from 0 to 1. `minMatchCharLength` accepts integers from 1 to 4,294,967,295. Both platforms reject values outside these ranges.
-
-## Integration and platform support
-
-| Platform | Search engine | Dependencies |
-| --- | --- | --- |
-| iOS and Android | C++ thread pool via Nitro Modules | `react-native-nitro-modules`; `react-native-worklets` for `useSearch` |
-| Web | fuse.js on the JS thread | `fuse.js@7.5.0` |
-
-To install from source, run `npm ci && npm pack` at the repository root. In your React Native app, install the generated tarball and the peers for your platform. For the native example’s versions:
-
-```sh
-npm install /path/to/react-native-freak-search-0.1.0.tgz react-native-nitro-modules@0.37.2 react-native-worklets@0.13.2
-```
-
-The example uses React Native 0.88.0, Nitro Modules 0.37.2 and Worklets 0.13.2. Native apps using the hook need the `react-native-worklets/plugin` Babel plugin and a native rebuild. Expo apps need a custom development build. [Example Babel configuration](example/babel.config.js)
-
-The index keeps a copy of the searchable fields in memory. It suits collections that get searched frequently between updates. For data already in SQLite, frequent full rebuilds or full-text document search, consider SQLite FTS5. Native text normalization covers ASCII, Latin-1 and Latin Extended-A.
 
 ## Development
 

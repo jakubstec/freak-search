@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { BenchScreen } from './bench/BenchScreen';
 import { maybeRunDeviceBench } from './bench/maybeRunDeviceBench';
 import { ScreenPicker, type ExampleScreen } from './ScreenPicker';
+import { DirectoryScreen } from './DirectoryScreen';
 import { SearchScreen } from './SearchScreen';
 
 export default function App() {
@@ -19,6 +20,7 @@ export default function App() {
       <View style={screen === 'search' ? styles.screen : styles.hidden}>
         <SearchScreen />
       </View>
+      {screen === 'directory' && <DirectoryScreen />}
       <View style={screen === 'bench' ? styles.screen : styles.hidden}>
         <BenchScreen />
       </View>

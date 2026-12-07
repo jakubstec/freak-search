@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-export type ExampleScreen = 'search' | 'bench';
+export type ExampleScreen = 'search' | 'bench' | 'directory';
 
 export function ScreenPicker({ screen, onChange }: { readonly screen: ExampleScreen; readonly onChange: (next: ExampleScreen) => void }) {
   return (
@@ -12,6 +12,15 @@ export function ScreenPicker({ screen, onChange }: { readonly screen: ExampleScr
         style={screen === 'search' ? [styles.tab, styles.active] : styles.tab}
       >
         <Text style={screen === 'search' ? styles.activeLabel : styles.label}>Search</Text>
+      </Pressable>
+      <Pressable
+        testID="screen-directory"
+        accessibilityLabel="Contact directory"
+        accessibilityRole="button"
+        onPress={() => onChange('directory')}
+        style={screen === 'directory' ? [styles.tab, styles.active] : styles.tab}
+      >
+        <Text style={screen === 'directory' ? styles.activeLabel : styles.label}>Directory</Text>
       </Pressable>
       <Pressable
         testID="screen-bench"
