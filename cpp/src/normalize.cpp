@@ -19,12 +19,6 @@ constexpr bool is_fuse_word_separator(char32_t cp) noexcept {
   return (cp >= 9u && cp <= 13u) || cp == 32u || cp == 160u;
 }
 
-constexpr bool is_js_trim_whitespace(char32_t cp) noexcept {
-  return (cp >= 0x09u && cp <= 0x0Du) || cp == 0x20u || cp == 0xA0u || cp == 0x1680u ||
-         (cp >= 0x2000u && cp <= 0x200Au) || cp == 0x2028u || cp == 0x2029u || cp == 0x202Fu ||
-         cp == 0x205Fu || cp == 0x3000u || cp == 0xFEFFu;
-}
-
 struct CountingUnits {
   std::size_t size = 0;
   void push_back(char16_t) noexcept { ++size; }
@@ -198,10 +192,16 @@ double compute_field_norm(std::string_view original_utf8) noexcept {
   return std::round(1000.0 / std::sqrt(static_cast<double>(word_count))) / 1000.0;
 }
 
+bool is_js_whitespace(char32_t cp) noexcept {
+  return (cp >= 0x09u && cp <= 0x0Du) || cp == 0x20u || cp == 0xA0u || cp == 0x1680u ||
+         (cp >= 0x2000u && cp <= 0x200Au) || cp == 0x2028u || cp == 0x2029u || cp == 0x202Fu ||
+         cp == 0x205Fu || cp == 0x3000u || cp == 0xFEFFu;
+}
+
 // Matches fuse `isBlank(value)` (`!value.trim().length`).
 bool is_blank_utf8(std::string_view utf8) noexcept {
   for (std::size_t offset = 0; offset < utf8.size();) {
-    if (!is_js_trim_whitespace(decode_utf8_code_point(utf8, offset))) return false;
+    if (!is_js_whitespace(decode_utf8_code_point(utf8, offset))) return false;
   }
   return true;
 }

@@ -21,6 +21,11 @@ inline constexpr std::size_t kFieldChunkSize = 64;
 // Collections with fewer indexed fields scan inline on the calling thread without waking the pool.
 inline constexpr std::size_t kParallelFieldThreshold = 512;
 
+enum class QueryMode : std::uint8_t {
+  Whole,
+  AllTerms,
+};
+
 struct SearchOptions {
   std::uint32_t location = 0;
   double threshold = 0.6;
@@ -31,6 +36,7 @@ struct SearchOptions {
   bool include_matches = true;
   std::optional<std::size_t> limit = std::nullopt;
   std::optional<double> max_score = std::nullopt;
+  QueryMode query_mode = QueryMode::Whole;
 };
 
 struct FieldMatch {
@@ -98,10 +104,12 @@ struct alignas(128) WorkerBitapScratch {
 
 struct SearchScratch {
   std::vector<char16_t> query_units;
+  std::vector<std::u16string> terms;
   BitapSearcher searcher;
   BitapScratch bitap;
   std::vector<WorkerBitapScratch> worker_bitap;
   std::vector<double> field_scores;
+  std::vector<double> term_score_sums;
   std::vector<ScoredRecord> scored_records;
   std::size_t last_scanned_fields = 0;
 };

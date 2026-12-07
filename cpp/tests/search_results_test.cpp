@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
+#include <fstream>
 #include <limits>
 #include <string>
 #include <string_view>
@@ -287,4 +288,136 @@ TEST_CASE("search handles maxScore edge values and blank queries on all-blank co
   CHECK(freak::search(*snap, "john", {.max_score = std::numeric_limits<double>::quiet_NaN()}).empty());
   CHECK(freak::search(*snap, "john", {.max_score = std::numeric_limits<double>::infinity()}).size() == 2u);
   CHECK(freak::search(*snap, "john", {.include_matches = false, .max_score = DBL_EPSILON}).size() == 1u);
+}
+
+TEST_CASE("allTerms intersects by record position before applying limit and maxScore") {
+  const auto snap = freak::build_snapshot(
+      {"same", "same", "joint", "joint"},
+      Keys{{"name", 1.0}},
+      Cols{{"john", "smith", "John Smith", "John Smith"}});
+  freak::SearchOptions opts{.threshold = 0.2, .limit = 1u, .query_mode = freak::QueryMode::AllTerms};
+  const auto best = freak::search(*snap, "smith john", opts);
+  REQUIRE(best.size() == 1u);
+  CHECK(best[0].record_index == 2u);
+  CHECK(best[0].matches == std::vector<freak::FieldMatch>{{"name", {{0u, 3u}, {5u, 9u}}}});
+
+  opts.limit.reset();
+  const auto tied = freak::search(*snap, "john smith", opts);
+  REQUIRE(tied.size() == 2u);
+  CHECK(tied[0] == best[0]);
+  CHECK(tied[1].record_index == 3u);
+  CHECK(tied[0].id == tied[1].id);
+  CHECK(tied[0].score == tied[1].score);
+
+  const auto john = freak::search(*snap, "john", {.threshold = opts.threshold});
+  const auto smitx = freak::search(*snap, "smitx", {.threshold = opts.threshold});
+  REQUIRE(john.size() == 3u);
+  REQUIRE(smitx.size() == 3u);
+  const double average = (john[1].score + smitx[1].score) / 2.0;
+  REQUIRE(smitx[1].score > average);
+  opts.max_score = average;
+  opts.include_matches = false;
+  const auto max_score_hits = freak::search(*snap, "smitx john", opts);
+  REQUIRE(max_score_hits.size() == 2u);
+  CHECK(max_score_hits[0].score == average);
+  CHECK(max_score_hits[0].matches.empty());
+  opts.max_score = std::nextafter(average, 0.0);
+  CHECK(freak::search(*snap, "smitx john", opts).empty());
+}
+
+TEST_CASE("allTerms splits ECMAScript whitespace, folds duplicates and unions original ranges") {
+  const auto snap = freak::build_snapshot(
+      {"primary", "split", "other"},
+      Keys{{"z", 1.0}, {"a", 0.5}},
+      Cols{{"Jose\xCC\x81Stra\xC3\x9F" "e", "Stra\xC3\x9F" "e", ""}, {"jose", "jose", "snow"}});
+  freak::SearchOptions opts{.threshold = 0.0, .query_mode = freak::QueryMode::AllTerms};
+  const auto hits = freak::search(*snap, "\xEF\xBB\xBF" "STRASSE\xC2\xA0" "Jose\xCC\x81\xE2\x80\xA8" "strasse", opts);
+  REQUIRE(hits.size() == 2u);
+  CHECK(hits == freak::search(*snap, "jose strasse", opts));
+  const auto primary = std::find_if(hits.begin(), hits.end(), [](const auto& hit) {
+    return hit.record_index == 0u;
+  });
+  REQUIRE(primary != hits.end());
+  CHECK(primary->matches == std::vector<freak::FieldMatch>{{"z", {{0u, 10u}}}, {"a", {{0u, 3u}}}});
+
+  CHECK(freak::search(*snap, "strasse", opts) == freak::search(*snap, "strasse", {.threshold = 0.0}));
+  CHECK(freak::search(*snap, "strasse \xCC\x81", opts).empty());
+  CHECK(freak::search(*snap, "jose-strasse", opts).empty());
+  CHECK(freak::search(*snap, "jose\xE2\x80\x8Bstrasse", opts).empty());
+  opts.limit = 2u;
+  opts.max_score = -1.0;
+  CHECK(freak::search(*snap, " \xEF\xBB\xBF\xC2\xA0", opts) ==
+        std::vector<freak::SearchHit>{{0u, "primary", 0.0, {}}, {1u, "split", 0.0, {}}});
+  opts.limit = 0u;
+  CHECK(freak::search(*snap, "", opts).empty());
+}
+
+TEST_CASE("allTerms checks every term, including terms that need multiple Bitap chunks") {
+  std::string first_39;
+  for (int i = 10; i < 49; ++i) {
+    if (!first_39.empty()) first_39 += ' ';
+    first_39 += "t" + std::to_string(i);
+  }
+  const std::string long_term = std::string(32u, 'z') + std::string(9u, 'y');
+  const auto query = first_39 + ' ' + long_term;
+  const auto snap = freak::build_snapshot(
+      {"all", "missing"}, Keys{{"name", 1.0}}, Cols{{query, first_39}});
+  const auto hits = freak::search(*snap, query, {.threshold = 0.0, .query_mode = freak::QueryMode::AllTerms});
+  REQUIRE(hits.size() == 1u);
+  CHECK(hits[0].id == "all");
+  REQUIRE(hits[0].matches.size() == 1u);
+  REQUIRE(hits[0].matches[0].indices.size() == 40u);
+  CHECK(hits[0].matches[0].indices.back() == freak::MatchRange{156u, 196u});
+
+  freak::SearchOptions opts{
+      .threshold = 0.0, .min_match_char_length = 4u, .query_mode = freak::QueryMode::AllTerms};
+  CHECK(freak::search(*snap, query, opts).empty());
+  opts.include_matches = false;
+  CHECK(freak::search(*snap, query, opts).empty());
+}
+
+TEST_CASE("allTerms emits matches in declared key order across terms") {
+  const auto first = freak::build_snapshot({"id"}, Keys{{"z", 1.0}, {"a", 1.0}}, Cols{{"smith"}, {"john"}});
+  const auto swapped = freak::build_snapshot({"id"}, Keys{{"a", 1.0}, {"z", 1.0}}, Cols{{"john"}, {"smith"}});
+  const freak::SearchOptions opts{.threshold = 0.0, .query_mode = freak::QueryMode::AllTerms};
+  const auto john_smith = freak::search(*first, "john smith", opts);
+  const auto smith_john = freak::search(*swapped, "smith john", opts);
+  REQUIRE(john_smith.size() == 1u);
+  REQUIRE(smith_john.size() == 1u);
+  CHECK(john_smith[0].matches == std::vector<freak::FieldMatch>{{"z", {{0u, 4u}}}, {"a", {{0u, 3u}}}});
+  CHECK(smith_john[0].matches == std::vector<freak::FieldMatch>{{"a", {{0u, 3u}}}, {"z", {{0u, 4u}}}});
+  CHECK(john_smith[0].score == smith_john[0].score);
+}
+
+TEST_CASE("allTerms matches the shared ordinary Fuse oracle") {
+  std::ifstream file(std::string(FREAK_FIXTURES_DIR) + "/all-terms.json");
+  REQUIRE(file.good());
+  const auto fixture = nlohmann::json::parse(file);
+  const auto corpus = freak_test::materialize_corpus(fixture.at("corpus"));
+  freak::SearchScratch scratch;
+  for (const auto& entry : fixture.at("cases")) {
+    INFO(entry.at("id"));
+    const auto& index_options = entry.at("options");
+    auto options = search_options_from_fixture(index_options, entry.at("searchOptions"));
+    options.query_mode = freak::QueryMode::AllTerms;
+    const auto snap = freak::build_snapshot(
+        corpus.ids, corpus.keys, corpus.columns, normalize_from_fixture(index_options));
+    const auto hits = freak::search(*snap, entry.at("query").get<std::string>(), options, scratch);
+    const auto& expected = entry.at("expected");
+    REQUIRE(hits.size() == expected.size());
+    for (std::size_t rank = 0; rank < hits.size(); ++rank) {
+      INFO("rank=" << rank);
+      const auto& hit = hits[rank];
+      const auto& row = expected[rank];
+      CHECK(hit.record_index == row.at("position").get<std::uint32_t>());
+      CHECK(hit.id == row.at("id").get<std::string>());
+      check_score_near(hit.score, row.at("score").get<double>());
+      REQUIRE(hit.matches.size() == row.at("matches").size());
+      for (std::size_t m = 0; m < hit.matches.size(); ++m) {
+        const auto& match = row.at("matches")[m];
+        CHECK(hit.matches[m].key == match.at("key").get<std::string>());
+        CHECK(hit.matches[m].indices == ranges_from_json(match.at("indices")));
+      }
+    }
+  }
 }

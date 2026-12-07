@@ -55,6 +55,7 @@ std::u16string normalize_utf8(std::string_view utf8, NormalizeOptions options = 
 NormalizedField normalize_utf8_with_map(std::string_view utf8, NormalizeOptions options = {});
 
 double compute_field_norm(std::string_view original_utf8) noexcept;
+bool is_js_whitespace(char32_t cp) noexcept;
 bool is_blank_utf8(std::string_view utf8) noexcept;
 
 }  // namespace freak

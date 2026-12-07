@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "generate:fixtures": "node generate.mjs",
+    "generate:fixtures": "node generate.mjs && node generate-all-terms.mjs",
     "generate:tables": "node generate-tables.mjs",
-    "generate": "node generate.mjs && node generate-tables.mjs",
-    "check": "node generate.mjs --check && node generate-tables.mjs --check",
+    "generate": "npm run generate:fixtures && node generate-tables.mjs",
+    "check": "node generate.mjs --check && node generate-all-terms.mjs --check && node generate-tables.mjs --check",
     "test": "node --test"
   },
   "dependencies": {

@@ -7,6 +7,8 @@
 #include <span>
 #include <utility>
 
+#include "match_ranges.h"
+
 namespace freak {
 namespace {
 
@@ -54,16 +56,19 @@ void sift_down_worst(std::vector<ScoredRecord>& heap, std::size_t idx) noexcept 
   }
 }
 
-std::vector<MatchRange> remap_field_ranges(
-    const Snapshot& snapshot, std::size_t field_index, std::span<const MatchRange> norm_ranges) {
+void append_remapped_ranges(
+    const Snapshot& snapshot,
+    std::size_t field_index,
+    std::span<const MatchRange> norm_ranges,
+    std::vector<MatchRange>& out) {
   const SnapshotField& field = snapshot.fields[field_index];
   if (!field.has_index_map()) {
-    return std::vector<MatchRange>(norm_ranges.begin(), norm_ranges.end());
+    out.insert(out.end(), norm_ranges.begin(), norm_ranges.end());
+    return;
   }
 
   const std::span<const std::uint32_t> map = snapshot.field_index_map(field_index);
-  std::vector<MatchRange> out;
-  out.reserve(norm_ranges.size());
+  const std::size_t first = out.size();
   for (const MatchRange& r : norm_ranges) {
     std::size_t end_norm = r.end;
     while (end_norm + 1u < map.size() && map[end_norm + 1u] == map[r.end]) {
@@ -73,13 +78,156 @@ std::vector<MatchRange> remap_field_ranges(
         (end_norm + 1u < map.size()) ? map[end_norm + 1u] : field.source_utf16_length;
     const std::uint32_t orig_start = map[r.start];
     const std::uint32_t orig_end = next_src - 1u;
-    if (!out.empty() && orig_start <= out.back().end + 1u) {
+    if (out.size() > first && orig_start <= out.back().end + 1u) {
       out.back().end = std::max(out.back().end, orig_end);
     } else {
       out.push_back({orig_start, orig_end});
     }
   }
-  return out;
+}
+
+bool prepare_terms(std::string_view query, NormalizeOptions options, CancelToken cancel, SearchScratch& scratch) {
+  scratch.terms.clear();
+  std::size_t term_begin = 0;
+  std::size_t offset = 0;
+  while (offset < query.size()) {
+    if (cancel.is_cancelled()) return false;
+    const std::size_t cp_begin = offset;
+    if (!is_js_whitespace(decode_utf8_code_point(query, offset))) continue;
+    if (cp_begin > term_begin) {
+      scratch.terms.push_back(normalize_utf8(query.substr(term_begin, cp_begin - term_begin), options));
+      if (scratch.terms.back().empty()) return false;
+    }
+    term_begin = offset;
+  }
+  if (term_begin < offset) {
+    scratch.terms.push_back(normalize_utf8(query.substr(term_begin), options));
+    if (scratch.terms.back().empty()) return false;
+  }
+  std::sort(scratch.terms.begin(), scratch.terms.end());
+  scratch.terms.erase(std::unique(scratch.terms.begin(), scratch.terms.end()), scratch.terms.end());
+  return !cancel.is_cancelled();
+}
+
+template <bool kSkipRejected = false>
+bool scan_fields(const Snapshot& snapshot, CancelToken cancel, ThreadPool* pool, SearchScratch& scratch) {
+  const std::size_t field_count = snapshot.field_count();
+  scratch.field_scores.resize(field_count);
+  const BitapSearcher& searcher = scratch.searcher;
+  double* const scores = scratch.field_scores.data();
+  const double* const sums = scratch.term_score_sums.data();
+  const auto scan_chunk = [&](
+      BitapScratch& bitap, std::size_t begin, std::size_t end) {
+    std::size_t scanned = 0;
+    for (std::size_t f = begin; f < end; ++f) {
+      if constexpr (kSkipRejected) {
+        if (sums[snapshot.fields[f].record_index] < 0.0) continue;
+        ++scanned;
+      }
+      const BitapResult match = searcher.search_in(snapshot.field_text(f), bitap);
+      scores[f] = match.is_match ? match.score : kNoFieldMatch;
+    }
+    return kSkipRejected ? scanned : end - begin;
+  };
+  if (pool == nullptr || pool->thread_count() <= 1u || field_count < kParallelFieldThreshold) {
+    for (std::size_t begin = 0; begin < field_count; begin += kFieldChunkSize) {
+      if (cancel.is_cancelled()) return false;
+      const std::size_t end = std::min(field_count, begin + kFieldChunkSize);
+      scratch.last_scanned_fields += scan_chunk(scratch.bitap, begin, end);
+    }
+    return !cancel.is_cancelled();
+  }
+
+  const std::size_t workers = pool->thread_count();
+  if (scratch.worker_bitap.size() < workers) scratch.worker_bitap.resize(workers);
+  for (auto& slot : scratch.worker_bitap) slot.scanned_fields = 0;
+  WorkerBitapScratch* const bitap_slots = scratch.worker_bitap.data();
+  const bool completed = pool->try_parallel_for(field_count, kFieldChunkSize,
+      [&scan_chunk, bitap_slots, cancel](std::size_t w, std::size_t begin, std::size_t end) {
+        if (cancel.is_cancelled()) return false;
+        WorkerBitapScratch& slot = bitap_slots[w];
+        slot.scanned_fields += scan_chunk(slot.bitap, begin, end);
+        return true;
+      });
+  for (std::size_t w = 0; w < workers; ++w) scratch.last_scanned_fields += scratch.worker_bitap[w].scanned_fields;
+  return completed && !cancel.is_cancelled();
+}
+
+template <bool kSkipRejected = false, typename ConsumeRecord>
+bool fold_field_scores(
+    const Snapshot& snapshot, CancelToken cancel, SearchScratch& scratch, ConsumeRecord consume) {
+  const auto& fields = snapshot.fields;
+  const auto& keys = snapshot.keys;
+  for (std::size_t f = 0; f < fields.size();) {
+    const std::size_t begin = f;
+    const std::uint32_t record = fields[f].record_index;
+    const bool rejected = kSkipRejected && scratch.term_score_sums[record] < 0.0;
+    double score = 1.0;
+    bool matched = false;
+    for (; f < fields.size() && fields[f].record_index == record; ++f) {
+      if ((f & (kFieldChunkSize - 1u)) == 0u && cancel.is_cancelled()) return false;
+      if (rejected) continue;
+      const double field_score = scratch.field_scores[f];
+      if (field_score < 0.0) continue;
+      matched = true;
+      const double base = (field_score == 0.0) ? DBL_EPSILON : field_score;
+      score *= std::pow(base, keys[fields[f].key_index].weight * fields[f].norm);
+    }
+    if (!rejected) consume(ScoredRecord{record, begin, f, matched ? score : kNoFieldMatch});
+  }
+  return !cancel.is_cancelled();
+}
+
+void select_record(
+    const ScoredRecord& candidate, const SearchOptions& options, std::size_t heap_cap,
+    bool use_heap, std::vector<ScoredRecord>& records) {
+  if (candidate.score < 0.0 || (options.max_score && !(candidate.score <= *options.max_score))) return;
+  if (!use_heap) {
+    records.push_back(candidate);
+  } else if (records.size() < heap_cap) {
+    records.push_back(candidate);
+    sift_up_worst(records, records.size() - 1u);
+  } else if (is_better_record(candidate, records.front())) {
+    records.front() = candidate;
+    sift_down_worst(records, 0u);
+  }
+}
+
+// A second pass computes ranges only for the final ranked records. Each selected
+// field has one output slot, shared by every matching term.
+bool collect_term_ranges(
+    const Snapshot& snapshot, const SearchOptions& options, CancelToken cancel,
+    SearchScratch& scratch, std::vector<SearchHit>& hits) {
+  for (std::size_t i = 0; i < hits.size(); ++i) {
+    if ((i & (kFieldChunkSize - 1u)) == 0u && cancel.is_cancelled()) return false;
+    const auto& record = scratch.scored_records[i];
+    auto& matches = hits[i].matches;
+    matches.reserve(record.field_end - record.field_begin);
+    for (std::size_t f = record.field_begin; f < record.field_end; ++f) {
+      matches.push_back({snapshot.keys[snapshot.fields[f].key_index].name, {}});
+    }
+  }
+  for (const auto& term : scratch.terms) {
+    if (cancel.is_cancelled()) return false;
+    scratch.searcher.reset(term, to_bitap_options(options, true));
+    std::size_t scanned = 0;
+    for (std::size_t i = 0; i < hits.size(); ++i) {
+      const auto& record = scratch.scored_records[i];
+      for (std::size_t f = record.field_begin; f < record.field_end; ++f) {
+        if ((scanned++ & (kFieldChunkSize - 1u)) == 0u && cancel.is_cancelled()) return false;
+        const BitapResult match = scratch.searcher.search_in(snapshot.field_text(f), scratch.bitap);
+        if (!match.is_match) continue;
+        append_remapped_ranges(snapshot, f, match.indices, hits[i].matches[f - record.field_begin].indices);
+      }
+    }
+  }
+  for (std::size_t i = 0; i < hits.size(); ++i) {
+    if ((i & (kFieldChunkSize - 1u)) == 0u && cancel.is_cancelled()) return false;
+    auto& matches = hits[i].matches;
+    std::erase_if(matches, [](const FieldMatch& match) { return match.indices.empty(); });
+    for (auto& match : matches) detail::sort_and_merge_ranges(match.indices);
+  }
+  return !cancel.is_cancelled();
 }
 
 SearchResult search_impl(
@@ -115,80 +263,63 @@ SearchResult search_impl(
   if (field_count == 0u) return finish();
   if (options.max_score.has_value() && !(*options.max_score >= 0.0)) return finish();
 
-  normalize_utf8_into(query, snapshot.normalize_options, scratch.query_units);
-  scratch.searcher.reset(
-      std::u16string_view(scratch.query_units.data(), scratch.query_units.size()),
-      to_bitap_options(options, false));
-  if (!scratch.searcher.is_valid()) return finish();
-
-  // Phase 1: scan every indexed field into the flat per-field score array without locking.
-  scratch.field_scores.resize(field_count);
-  if (pool == nullptr || pool->thread_count() <= 1u || field_count < kParallelFieldThreshold) {
-    for (std::size_t begin = 0; begin < field_count; begin += kFieldChunkSize) {
-      if (cancel.is_cancelled()) return cancelled();
-      const std::size_t end = std::min(field_count, begin + kFieldChunkSize);
-      for (std::size_t f = begin; f < end; ++f) {
-        const BitapResult match = scratch.searcher.search_in(snapshot.field_text(f), scratch.bitap);
-        scratch.field_scores[f] = match.is_match ? match.score : kNoFieldMatch;
-      }
-      scratch.last_scanned_fields += (end - begin);
-    }
+  std::u16string_view pattern;
+  bool multiple_terms = false;
+  if (options.query_mode == QueryMode::AllTerms) {
+    if (!prepare_terms(query, snapshot.normalize_options, cancel, scratch) || scratch.terms.empty()) return finish();
+    multiple_terms = scratch.terms.size() > 1u;
+    pattern = scratch.terms.front();
   } else {
-    const std::size_t workers = pool->thread_count();
-    if (scratch.worker_bitap.size() < workers) scratch.worker_bitap.resize(workers);
-    for (std::size_t w = 0; w < workers; ++w) scratch.worker_bitap[w].scanned_fields = 0;
-    const BitapSearcher& searcher = scratch.searcher;
-    WorkerBitapScratch* const bitap_slots = scratch.worker_bitap.data();
-    double* const scores = scratch.field_scores.data();
-    const bool completed = pool->try_parallel_for(field_count, kFieldChunkSize,
-        [&snapshot, &searcher, bitap_slots, scores, cancel](std::size_t w, std::size_t begin, std::size_t end) {
-          if (cancel.is_cancelled()) return false;
-          WorkerBitapScratch& slot = bitap_slots[w];
-          for (std::size_t f = begin; f < end; ++f) {
-            const BitapResult match = searcher.search_in(snapshot.field_text(f), slot.bitap);
-            scores[f] = match.is_match ? match.score : kNoFieldMatch;
-          }
-          slot.scanned_fields += (end - begin);
-          return true;
-        });
-    for (std::size_t w = 0; w < workers; ++w) scratch.last_scanned_fields += scratch.worker_bitap[w].scanned_fields;
-    if (!completed || cancel.is_cancelled()) return cancelled();
+    normalize_utf8_into(query, snapshot.normalize_options, scratch.query_units);
+    if (scratch.query_units.empty()) return finish();
+    pattern = std::u16string_view(scratch.query_units.data(), scratch.query_units.size());
   }
 
-  // Phase 2: fold per-record field runs, filter by `max_score`, and select top-K via max-heap.
   const bool use_heap = options.limit.has_value() && *options.limit < record_count;
   const std::size_t heap_cap = use_heap ? *options.limit : record_count;
-  scratch.scored_records.clear();
-  scratch.scored_records.reserve(heap_cap);
+  const auto prepare_ranking = [&] {
+    scratch.scored_records.clear();
+    scratch.scored_records.reserve(heap_cap);
+  };
+  const auto select = [&](const ScoredRecord& record) {
+    select_record(record, options, heap_cap, use_heap, scratch.scored_records);
+  };
 
-  const auto& fields = snapshot.fields;
-  const auto& keys = snapshot.keys;
-  for (std::size_t f = 0; f < field_count;) {
-    const std::size_t field_begin = f;
-    const std::uint32_t rec = fields[f].record_index;
-    if ((rec & (kFieldChunkSize - 1u)) == 0u && cancel.is_cancelled()) return cancelled();
-    double record_score = 1.0;
-    bool matched = false;
-    for (; f < field_count && fields[f].record_index == rec; ++f) {
-      const double field_score = scratch.field_scores[f];
-      if (field_score < 0.0) continue;
-      matched = true;
-      const double base = (field_score == 0.0) ? DBL_EPSILON : field_score;
-      record_score *= std::pow(base, keys[fields[f].key_index].weight * fields[f].norm);
-    }
-    if (!matched) continue;
-    if (options.max_score.has_value() && !(record_score <= *options.max_score)) continue;
+  if (multiple_terms) {
+    // Reuse a single field score buffer. A negative sum excludes the record
+    // from later scans, while nonnegative sums carry the arithmetic mean.
+    scratch.term_score_sums.assign(record_count, 0.0);
+    for (std::size_t t = 0; t < scratch.terms.size(); ++t) {
+      if (cancel.is_cancelled()) return cancelled();
+      scratch.searcher.reset(scratch.terms[t], to_bitap_options(options, false));
+      if (!scratch.searcher.is_valid()) return finish();
+      if (!scan_fields<true>(snapshot, cancel, pool, scratch)) return cancelled();
 
-    const ScoredRecord candidate{rec, field_begin, f, record_score};
-    if (!use_heap) {
-      scratch.scored_records.push_back(candidate);
-    } else if (scratch.scored_records.size() < heap_cap) {
-      scratch.scored_records.push_back(candidate);
-      sift_up_worst(scratch.scored_records, scratch.scored_records.size() - 1u);
-    } else if (is_better_record(candidate, scratch.scored_records[0])) {
-      scratch.scored_records[0] = candidate;
-      sift_down_worst(scratch.scored_records, 0u);
+      const bool last_term = t + 1u == scratch.terms.size();
+      if (last_term) prepare_ranking();
+      bool any_matched = false;
+      const bool folded = fold_field_scores<true>(snapshot, cancel, scratch, [&](ScoredRecord record) {
+        double& sum = scratch.term_score_sums[record.record_index];
+        if (record.score < 0.0) {
+          sum = kNoFieldMatch;
+          return;
+        }
+        any_matched = true;
+        sum += record.score;
+        if (last_term) {
+          record.score = sum / static_cast<double>(scratch.terms.size());
+          select(record);
+        }
+      });
+      if (!folded) return cancelled();
+      if (!any_matched) return finish();
     }
+  } else {
+    scratch.searcher.reset(pattern, to_bitap_options(options, false));
+    if (!scratch.searcher.is_valid()) return finish();
+    if (!scan_fields(snapshot, cancel, pool, scratch)) return cancelled();
+    prepare_ranking();
+    if (!fold_field_scores(snapshot, cancel, scratch, select)) return cancelled();
   }
   if (scratch.scored_records.empty()) return finish();
   if (cancel.is_cancelled()) return cancelled();
@@ -196,14 +327,16 @@ SearchResult search_impl(
   std::sort(scratch.scored_records.begin(), scratch.scored_records.end(), is_better_record);
 
   // Phase 3: materialize hits and remap match ranges only for the selected top-K records.
-  if (options.include_matches) scratch.searcher.set_include_matches(true);
+  if (options.include_matches && !multiple_terms) scratch.searcher.set_include_matches(true);
+  const auto& fields = snapshot.fields;
+  const auto& keys = snapshot.keys;
   std::vector<SearchHit> hits;
   hits.reserve(scratch.scored_records.size());
   for (std::size_t i = 0; i < scratch.scored_records.size(); ++i) {
     if ((i & (kFieldChunkSize - 1u)) == 0u && cancel.is_cancelled()) return cancelled();
     const ScoredRecord& r = scratch.scored_records[i];
     SearchHit hit{r.record_index, snapshot.ids[r.record_index], r.score, {}};
-    if (options.include_matches) {
+    if (options.include_matches && !multiple_terms) {
       std::size_t matched_fields = 0;
       for (std::size_t f = r.field_begin; f < r.field_end; ++f) {
         if (scratch.field_scores[f] >= 0.0) ++matched_fields;
@@ -212,11 +345,15 @@ SearchResult search_impl(
       for (std::size_t f = r.field_begin; f < r.field_end; ++f) {
         if (scratch.field_scores[f] < 0.0) continue;
         const BitapResult match = scratch.searcher.search_in(snapshot.field_text(f), scratch.bitap);
-        hit.matches.push_back(
-            {keys[fields[f].key_index].name, remap_field_ranges(snapshot, f, match.indices)});
+        auto& field_match = hit.matches.emplace_back(FieldMatch{keys[fields[f].key_index].name, {}});
+        field_match.indices.reserve(match.indices.size());
+        append_remapped_ranges(snapshot, f, match.indices, field_match.indices);
       }
     }
     hits.push_back(std::move(hit));
+  }
+  if (options.include_matches && multiple_terms && !collect_term_ranges(snapshot, options, cancel, scratch, hits)) {
+    return cancelled();
   }
   return finish(std::move(hits));
 }
