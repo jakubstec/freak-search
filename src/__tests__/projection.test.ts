@@ -43,19 +43,135 @@ describe('document projection', () => {
       { profile: { value: 12345678901234567890n } },
       { profile: { value: false } },
       { profile: { value: 23 } },
+      { profile: { value: NaN } },
+      { profile: { value: Infinity } },
+      { profile: { value: -Infinity } },
       { profile: { value: null } },
       { profile: {} },
       { profile: 'no nested properties' },
+      { profile: () => 'no nested properties' },
       {},
     ];
     expect(projectDocuments(docs, () => 'id', parseKeys(['profile.value'])).fields).toEqual([
-      ['12345678901234567890', 'false', '23', '', '', '', ''],
+      ['12345678901234567890', 'false', '23', 'NaN', 'Infinity', '-Infinity', '', '', '', '', ''],
     ]);
   });
 
-  test.each([{ profile: [] }, { profile: { value: [] } }])('reports the full path for arrays', (document) => {
-    expect(() => projectDocuments([document], () => 'id', parseKeys(['profile.value'])))
-      .toThrow("key 'profile.value' points at an array");
+  test.each([
+    { document: [] },
+    { document: { profile: [] } },
+    { document: { profile: { contact: [] } } },
+    { document: { profile: { contact: { name: [] } } } },
+  ])('reports the full path for an array at any depth: %j', ({ document }) => {
+    expect(() => projectDocuments([document], () => 'id', parseKeys(['profile.contact.name'])))
+      .toThrow("key 'profile.contact.name' points at an array; this index stores one string per key");
+  });
+
+  test('reads inherited and proxied properties in path and column order', () => {
+    const reads: string[] = [];
+    const contact = new Proxy({ email: 'john@example.test' }, {
+      get(target, property, receiver) {
+        reads.push(`contact.${String(property)}`);
+        return Reflect.get(target, property, receiver);
+      },
+    });
+    const profile = Object.create({
+      get name() {
+        reads.push('profile.name');
+        return 'John Smith';
+      },
+      get contact() {
+        reads.push('profile.contact');
+        return contact;
+      },
+    });
+    const document = new Proxy({ id: 'john', alias: 'John', profile }, {
+      get(target, property, receiver) {
+        reads.push(`document.${String(property)}`);
+        return Reflect.get(target, property, receiver);
+      },
+    });
+
+    expect(projectDocuments([document], (entry) => entry.id, parseKeys([
+      'alias', 'profile.name', 'profile.contact.email',
+    ]))).toEqual({ ids: ['john'], fields: [['John'], ['John Smith'], ['john@example.test']] });
+    expect(reads).toEqual([
+      'document.id', 'document.alias',
+      'document.profile', 'profile.name',
+      'document.profile', 'profile.contact', 'contact.email',
+    ]);
+  });
+
+  test('each pass observes document mutations and preserves absent positions', () => {
+    const reads: string[] = [];
+    type Document = { id: string; name: string; profile: { name: string } };
+    const makeDocument = (id: string): Document => ({
+      id,
+      get name() {
+        reads.push(`${id}.name`);
+        if (id === 'first') documents.length = 3;
+        return id;
+      },
+      get profile() {
+        reads.push(`${id}.profile`);
+        return { name: id };
+      },
+    });
+    const documents = new Array<Document>(4);
+    documents[0] = makeDocument('first');
+    documents[1] = makeDocument('removed');
+    documents[3] = makeDocument('fourth');
+    const prototype = Object.create(Array.prototype);
+    Object.defineProperty(prototype, 2, { value: makeDocument('inherited') });
+    Object.setPrototypeOf(documents, prototype);
+
+    const projected = projectDocuments(documents, (document) => {
+      reads.push(`${document.id}.id`);
+      if (document.id === 'first') {
+        delete documents[1];
+        documents[4] = makeDocument('appended');
+      }
+      return document.id;
+    }, parseKeys(['name', 'profile.name']));
+
+    expect(reads).toEqual([
+      'first.id', 'inherited.id', 'fourth.id',
+      'first.name', 'inherited.name',
+      'first.profile', 'inherited.profile',
+    ]);
+    expect(projected.ids).toStrictEqual(['first', , 'inherited', 'fourth']);
+    expect(projected.fields).toStrictEqual([
+      Object.assign(new Array<string>(5), { 0: 'first', 2: 'inherited' }),
+      ['first', , 'inherited'],
+    ]);
+  });
+
+  test('propagates the original getter error and stops reading fields', () => {
+    const failure = new Error('getter failed');
+    const reads: string[] = [];
+    const document = {
+      profile: {
+        contact: {
+          get email(): string {
+            reads.push('email');
+            throw failure;
+          },
+        },
+        get name(): string {
+          reads.push('name');
+          return 'John Smith';
+        },
+      },
+    };
+
+    let thrown: unknown;
+    try {
+      projectDocuments([document], () => 'john', parseKeys(['profile.contact.email', 'profile.name']));
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBe(failure);
+    expect(reads).toEqual(['email']);
   });
 
   test('checks every id before calling a field getter', () => {

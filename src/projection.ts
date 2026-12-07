@@ -36,12 +36,12 @@ function stringifyScalar(value: number | boolean | bigint): string {
 
 function readField(document: unknown, { name, parts }: ParsedKey): string {
   let current: unknown = document;
-  for (const part of parts) {
+  for (let index = 0; index < parts.length; index += 1) {
     if (Array.isArray(current)) {
       throw new Error(`key '${name}' points at an array; this index stores one string per key`);
     }
     if (current == null || typeof current !== 'object') return '';
-    current = (current as Record<string, unknown>)[part];
+    current = (current as Record<string, unknown>)[parts[index]!];
   }
   if (current == null) return '';
   if (typeof current === 'string') return current;
