@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(freak_search_cpp VERSION 0.1.0 LANGUAGES CXX)
+project(freak_search_cpp VERSION 0.2.0 LANGUAGES CXX)
 
 option(FREAK_BUILD_TESTS "Build C++ unit tests" ${PROJECT_IS_TOP_LEVEL})
 option(FREAK_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" ${PROJECT_IS_TOP_LEVEL})
