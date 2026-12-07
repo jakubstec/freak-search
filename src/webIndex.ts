@@ -1,7 +1,8 @@
 import Fuse, { type FuseResult } from 'fuse.js';
 
 import { searchAllTerms, type IndexedHit } from './allTerms';
-import type { CreateIndexOptions, SearchHit, SearchIndex, SearchMatch, SearchOptions } from './createIndex';
+import type { CreateIndexOptions, SearchHit, SearchMatch, SearchOptions, UpdatableSearchIndex } from './createIndex';
+import { DocumentReplacements } from './documentReplacements';
 import { resolveIndexOptions, type ResolvedIndexOptions } from './indexOptions';
 import { remapToOriginal } from './originalRanges';
 import { parseKeys, projectDocuments, type ParsedKey, type ProjectedDocuments } from './projection';
@@ -22,11 +23,14 @@ function searchLimit(limit: number | undefined): number | undefined {
   return limit;
 }
 
-class WebIndex<T> implements SearchIndex<T> {
+class WebIndex<T> implements UpdatableSearchIndex<T> {
   readonly ready: Promise<void> = Promise.resolve();
   private readonly keyNames: readonly string[];
   private readonly keyIndices: ReadonlyMap<string, number>;
   private collection: WebCollection;
+  private readonly replacements = new DocumentReplacements<T>((documents, generation) =>
+    this.publish(documents, generation),
+  );
 
   constructor(
     documents: readonly T[],
@@ -36,7 +40,7 @@ class WebIndex<T> implements SearchIndex<T> {
   ) {
     this.keyNames = keys.map((key) => key.name);
     this.keyIndices = new Map(this.keyNames.map((name, index) => [name, index]));
-    this.collection = this.buildCollection(documents);
+    this.collection = this.buildCollection(projectDocuments(documents, this.getId, this.keys));
   }
 
   isReady(): boolean {
@@ -44,7 +48,21 @@ class WebIndex<T> implements SearchIndex<T> {
   }
 
   setDocuments(documents: readonly T[]): void {
-    this.collection = this.buildCollection(documents);
+    this.publish(documents, this.replacements.register());
+  }
+
+  setDocumentsAsync(documents: readonly T[]): Promise<boolean> {
+    return this.replacements.enqueue(documents);
+  }
+
+  private publish(documents: readonly T[], generation: number): boolean {
+    const projected = projectDocuments(documents, this.getId, this.keys);
+    // A field getter can start another replacement during projection.
+    if (!this.replacements.isCurrent(generation)) return false;
+    const collection = this.buildCollection(projected);
+    if (!this.replacements.isCurrent(generation)) return false;
+    this.collection = collection;
+    return true;
   }
 
   search(query: string, options: SearchOptions = {}): SearchHit[] {
@@ -66,8 +84,7 @@ class WebIndex<T> implements SearchIndex<T> {
     return ranked.map((hit) => this.mapHit(collection, hit));
   }
 
-  private buildCollection(documents: readonly T[]): WebCollection {
-    const { ids, fields } = projectDocuments(documents, this.getId, this.keys);
+  private buildCollection({ ids, fields }: ProjectedDocuments): WebCollection {
     // Numeric references keep Fuse in object-key mode without retaining user documents.
     const references = ids.map((_id, index) => index);
     const { isCaseSensitive, ignoreDiacritics, ignoreLocation, threshold, includeMatches, minMatchCharLength } =
@@ -109,12 +126,14 @@ class WebIndex<T> implements SearchIndex<T> {
   }
 }
 
-export function createWebIndex<T>(documents: readonly T[], options: CreateIndexOptions<T>): SearchIndex<T> {
+export function createWebIndex<T>(documents: readonly T[], options: CreateIndexOptions<T>): UpdatableSearchIndex<T> {
   if (Fuse.version !== FUSE_VERSION) {
     throw new Error(`web search needs fuse.js ${FUSE_VERSION} (got ${Fuse.version})`);
   }
-  if (typeof options.getId !== 'function') throw new Error('getId is required');
-  if (!Array.isArray(options.keys)) throw new Error('keys is required');
+  const getId = options.getId;
+  if (typeof getId !== 'function') throw new Error('getId is required');
+  const keys = options.keys;
+  if (!Array.isArray(keys)) throw new Error('keys is required');
   const resolved = resolveIndexOptions(options);
-  return new WebIndex(documents, options.getId, parseKeys(options.keys), resolved);
+  return new WebIndex(documents, getId, parseKeys(keys), resolved);
 }

@@ -1,4 +1,4 @@
-import type { CreateIndexOptions, SearchIndex } from './createIndex';
+import type { CreateIndexOptions, UpdatableSearchIndex } from './createIndex';
 import { createSearchIndex } from './engine';
 import { createNativeIndex } from './nativeIndex';
 import { useSearch, type UseSearchResult } from './useSearch';
@@ -10,6 +10,7 @@ export type {
   SearchIndex,
   SearchMatch,
   SearchOptions,
+  UpdatableSearchIndex,
 } from './createIndex';
 
 export type {
@@ -29,6 +30,6 @@ export { readJsEngine, threadCountsForHardware, percentile, summarize } from './
 export { assertBenchMetadata, runBenchmark } from './bench/runBenchmark';
 export type { BenchMetadata, BenchReport, BenchRequest, NativeBenchIndex } from './bench/runBenchmark';
 
-export function createIndex<T>(documents: readonly T[], options: CreateIndexOptions<T>): SearchIndex<T> {
+export function createIndex<T>(documents: readonly T[], options: CreateIndexOptions<T>): UpdatableSearchIndex<T> {
   return createSearchIndex(documents, options);
 }

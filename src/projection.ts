@@ -34,7 +34,7 @@ function stringifyScalar(value: number | boolean | bigint): string {
   return String(value);
 }
 
-function readField(document: unknown, { name, parts }: ParsedKey): string {
+export function readField(document: unknown, { name, parts }: ParsedKey): string {
   let current: unknown = document;
   for (let index = 0; index < parts.length; index += 1) {
     if (Array.isArray(current)) {
@@ -54,7 +54,7 @@ function readField(document: unknown, { name, parts }: ParsedKey): string {
   throw new Error(`key '${name}' must be a string, number, boolean, or bigint`);
 }
 
-function readId(id: string, index: number): string {
+export function readId(id: string, index: number): string {
   if (typeof id !== 'string') throw new Error(`getId must return a string (document ${index})`);
   return id;
 }
