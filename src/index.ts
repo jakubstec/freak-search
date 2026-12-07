@@ -15,9 +15,11 @@ export type {
 export type {
   FreakFieldMatch,
   FreakIndex,
+  FreakIndexOptions,
   FreakMatchRange,
   FreakSearchHit,
   FreakSearchOptions,
+  QueryMode,
 } from './FreakIndex.nitro';
 
 export { createNativeIndex, useSearch };

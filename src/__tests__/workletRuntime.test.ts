@@ -1,6 +1,5 @@
 import { describe, expect, jest, test } from '@jest/globals';
 
-import type { ColumnarIndex } from '../createIndex';
 import { createSearchRuntime } from '../workletRuntime';
 
 const mockCalls: Array<{ runtime: { name: string }; resolve: (value: unknown) => void }> = [];
@@ -17,11 +16,10 @@ jest.mock('react-native-worklets', () => ({
 }));
 
 const index = {
-  setDocuments() {},
   search() {
     return [];
   },
-} as ColumnarIndex;
+};
 
 describe('createSearchRuntime', () => {
   test('release keeps an in-flight search runnable and then refuses new ones', async () => {

@@ -32,7 +32,7 @@ function stripDiacritics(text: string): string {
     .replace(NON_DECOMPOSABLE_RE, (ch) => NON_DECOMPOSABLE_MAP[ch] ?? ch);
 }
 
-function foldChar(chunk: string, options: FoldOptions): string {
+export function foldText(chunk: string, options: FoldOptions): string {
   const cased = options.isCaseSensitive ? chunk : chunk.toLowerCase();
   return options.ignoreDiacritics ? stripDiacritics(cased) : cased;
 }
@@ -45,7 +45,7 @@ function sourceIndexMap(text: string, options: FoldOptions): number[] {
     const cp = text.codePointAt(i);
     if (cp === undefined) break;
     const width = cp > 0xffff ? 2 : 1;
-    const folded = foldChar(text.slice(i, i + width), options);
+    const folded = foldText(text.slice(i, i + width), options);
     if (width === 2 && folded.length === 2) {
       map.push(i, i + 1);
     } else {
@@ -54,7 +54,7 @@ function sourceIndexMap(text: string, options: FoldOptions): number[] {
     built += folded;
     i += width;
   }
-  const whole = foldChar(text, options);
+  const whole = foldText(text, options);
   if (built !== whole) {
     throw new Error('folded field does not match fuse.js on this string');
   }

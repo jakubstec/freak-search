@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
   createIndexWith,
-  indexKeyNames,
   mapNativeHits,
   type CreateIndexOptions,
   type SearchHit,
@@ -23,7 +22,6 @@ interface SearchSession<T> {
   readonly index: ReturnType<typeof createIndexWith<T>>;
   readonly runtime: SearchRuntime;
   pending: Promise<void> | null;
-  readonly keyNames: readonly string[];
 }
 
 function nativeOptions(options: SearchOptions | undefined): FreakSearchOptions {
@@ -34,7 +32,6 @@ function nativeOptions(options: SearchOptions | undefined): FreakSearchOptions {
 }
 
 function openSession<T>(documents: readonly T[], options: CreateIndexOptions<T>): SearchSession<T> {
-  const keyNames = indexKeyNames(options.keys);
   const native = createNativeIndex();
   try {
     return {
@@ -42,7 +39,6 @@ function openSession<T>(documents: readonly T[], options: CreateIndexOptions<T>)
       index: createIndexWith(native, documents, options),
       runtime: createSearchRuntime(),
       pending: null,
-      keyNames,
     };
   } catch (error) {
     native.dispose();
@@ -71,7 +67,7 @@ export function useSearch<T>(documents: readonly T[], options: CreateIndexOption
         session.pending = result.then(() => {}, () => {});
         return result;
       },
-      (_job, hits) => setResults(mapNativeHits(hits, session.keyNames)),
+      (_job, hits) => setResults(mapNativeHits(hits, session.index.keyNames)),
       () => session.native.cancel(),
     );
   }, []);

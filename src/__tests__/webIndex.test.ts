@@ -204,3 +204,82 @@ describe('web index collection and limit', () => {
     expect(() => index.search('john', { limit })).toThrow(/non-negative integer/);
   });
 });
+
+describe('web index owns projected fields', () => {
+  test('keeps the first getter value for both Fuse and match range remapping', () => {
+    let reads = 0;
+    const source = [{
+      id: 'first',
+      profile: {
+        get name() {
+          reads += 1;
+          return reads === 1 ? 'Straße Müller' : 'different text';
+        },
+      },
+    }];
+    const index = createWebIndex(source, {
+      getId: (document) => document.id,
+      keys: ['profile.name'],
+      threshold: 0,
+    });
+    const first = index.search('muller');
+    expect(first).toHaveLength(1);
+    expect(first[0]?.matches).toEqual([{ key: 'profile.name', indices: [[7, 12]] }]);
+    expect(index.search('muller')).toEqual(first);
+    expect(reads).toBe(1);
+  });
+
+  test('uses the captured source after mutation and after a failed rebuild', () => {
+    let reads = 0;
+    let name = 'Jose\u0301 Garci\u0301a';
+    const original = {
+      id: 'old',
+      get name() {
+        reads += 1;
+        return name;
+      },
+    };
+    const index = createWebIndex([original], {
+      getId: (document) => document.id,
+      keys: ['name'],
+      threshold: 0,
+    });
+    name = 'x';
+    expect(() => index.setDocuments([
+      { id: 'first', name: 'Smith & Co' },
+      { id: 'second', get name(): string { throw new Error('build failed'); } },
+    ])).toThrow('build failed');
+    const hits = index.search('garcia');
+    expect(hits.map(({ id, matches }) => ({ id, matches }))).toEqual([
+      { id: 'old', matches: [{ key: 'name', indices: [[6, 12]] }] },
+    ]);
+    expect(reads).toBe(1);
+    index.setDocuments([]);
+    expect(index.search('garcia')).toEqual([]);
+    expect(index.search('')).toEqual([]);
+  });
+
+  test('uses ranked record indices when only the combined score clears the limit and score filter', () => {
+    const documents = [
+      { id: 'shared', first: 'john', last: '' },
+      { id: 'shared', first: '', last: 'smith' },
+      { id: 'combined', first: 'johm', last: 'smith' },
+    ];
+    const index = createWebIndex(documents, {
+      getId: (document) => document.id,
+      keys: ['last', 'first'],
+      queryMode: 'allTerms',
+    });
+    const hits = index.search('john smith', { limit: 1, maxScore: 0.3 });
+    expect(hits).toHaveLength(1);
+    expect(hits[0]?.id).toBe('combined');
+    expect(hits[0]?.score).toBeCloseTo(0.25, 6);
+    expect(hits[0]?.matches).toEqual([
+      { key: 'last', indices: [[0, 4]] },
+      { key: 'first', indices: [[0, 2]] },
+    ]);
+    expect(hits[0]).not.toHaveProperty('recordIndex');
+    index.setDocuments([{ id: 'replacement', first: 'John', last: 'Smith' }]);
+    expect(index.search('smith\uFEFFjohn').map((hit) => hit.id)).toEqual(['replacement']);
+  });
+});

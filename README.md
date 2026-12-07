@@ -130,14 +130,21 @@ console.log(hit?.id, hit?.matches[0]?.indices); // '42', [[0, 3]]
 - **Ranking.** Lower scores rank first. Ties follow input order. `limit` caps the number of hits and `maxScore` filters weak results.
 - **Fields.** Use string field paths, including dotted paths, and optional positive weights. IDs are strings. Each `matches` entry contains a field key and inclusive UTF-16 ranges in the original string.
 - **Updates.** `index.setDocuments(documents)` synchronously rebuilds the collection. `index.ready` resolves immediately and `index.isReady()` returns true for the current engines.
-- **Matching options.** Native supports the defaults below. The web adapter also accepts overrides.
+- **Matching options.** Pass the options below when creating the index or mounting the hook. Native and web accept the same settings.
 
 | Option | Default |
 | --- | --- |
+| `queryMode` | `'whole'` |
 | `threshold` | `0.6` |
 | `ignoreDiacritics`, `ignoreLocation`, `includeMatches` | `true` |
 | `isCaseSensitive` | `false` |
 | `minMatchCharLength` | `1` |
+
+### Search for words across fields
+
+Set `queryMode: 'allTerms'` to find every word in any indexed field, in any order. For example, `smith john` can match a contact with `firstName: 'John'` and `lastName: 'Smith'`. Each distinct word uses the same fuzzy matching settings as a whole query. The index averages the per-word scores, applies `maxScore` and returns the best `limit` hits. Results highlight matching ranges in each original field. More distinct words can require additional scans.
+
+Set `includeMatches: false` for a ranked list with empty highlight arrays. `threshold` accepts finite values from 0 to 1. `minMatchCharLength` accepts integers from 1 to 4,294,967,295. Both platforms reject values outside these ranges.
 
 ## Integration and platform support
 
