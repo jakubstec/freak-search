@@ -1,8 +1,7 @@
 appId: freaksearch.example
 name: Search contacts and switch collections
 ---
-- launchApp:
-    stopApp: true
+- launchApp
 - tapOn:
     id: screen-directory
 - assertVisible: "John Smith"

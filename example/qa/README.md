@@ -8,6 +8,14 @@ maestro --device "$DEVICE_ID" test example/qa/maestro
 
 The directory flow checks ranked name matches, accent folding, email search, empty results and switching collections with an active query. The lifecycle flow sends the app to the background and returns to the same search, then opens the directory again after visiting the benchmark screen. The search flow exercises edits and tab navigation on the 40,000-contact screen.
 
+The **Orders** tab has 3,200 field-service orders. To try it manually, search for `Denver Smith`, open the Denver work order and return to the list. The catalog uses a matching threshold of 0.4 so that both `John Smith` and `Jhn Smith` find the two orders for that customer name. The filters narrow the ranked results by job status. **Async refresh** submits two competing replacements, and **Simulate error** exercises a failed data refresh. The UI shows whether a replacement was published and lets you search the retained collection.
+
+To run just the work-order scenario:
+
+```sh
+maestro --device "$DEVICE_ID" test example/qa/maestro/orders.yaml
+```
+
 # Search lifecycle on an iOS simulator
 
 From the repository root, install the example's iOS pods and boot an iOS simulator. Pass its UDID as the destination. The commands below build the normal Release binary in a temporary directory, then install a separate copy with a test entry point.
