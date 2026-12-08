@@ -5,6 +5,7 @@ import { BenchScreen } from './bench/BenchScreen';
 import { maybeRunDeviceBench } from './bench/maybeRunDeviceBench';
 import { ScreenPicker, type ExampleScreen } from './ScreenPicker';
 import { DirectoryScreen } from './DirectoryScreen';
+import { OrderCatalog } from './OrderCatalog';
 import { SearchScreen } from './SearchScreen';
 
 export default function App() {
@@ -21,6 +22,7 @@ export default function App() {
         <SearchScreen />
       </View>
       {screen === 'directory' && <DirectoryScreen />}
+      {screen === 'orders' && <OrderCatalog />}
       <View style={screen === 'bench' ? styles.screen : styles.hidden}>
         <BenchScreen />
       </View>

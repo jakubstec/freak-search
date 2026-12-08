@@ -1,7 +1,6 @@
 appId: freaksearch.example
 ---
-- launchApp:
-    clearState: true
+- launchApp
 - assertVisible:
     id: screen-search
 - tapOn:

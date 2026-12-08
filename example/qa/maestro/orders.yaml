@@ -1,0 +1,151 @@
+appId: freaksearch.example
+name: Search and update the work order catalog
+---
+- launchApp
+- tapOn:
+    id: screen-orders
+- assertVisible:
+    id: catalog.status
+- tapOn:
+    id: catalog.search
+- inputText: John Smith
+- pressKey: Enter
+- assertVisible:
+    id: catalog.row.WO-0001
+- assertVisible:
+    id: catalog.row.WO-0002
+- assertVisible:
+    id: catalog.results
+    text: '^2 (search )?results$'
+- assertNotVisible:
+    id: catalog.row.WO-0057
+- takeScreenshot: orders-john-smith
+- tapOn:
+    id: catalog.search
+- eraseText: 10
+- inputText: Jhn Smith
+- pressKey: Enter
+- assertVisible:
+    id: catalog.row.WO-0001
+- assertVisible:
+    id: catalog.row.WO-0002
+- assertVisible:
+    id: catalog.results
+    text: '^2 (search )?results$'
+- assertNotVisible:
+    id: catalog.row.WO-0057
+- takeScreenshot: orders-typo-jhn-smith
+- tapOn:
+    id: catalog.filter.scheduled
+- assertVisible:
+    id: catalog.row.WO-0001
+- assertNotVisible:
+    id: catalog.row.WO-0002
+- tapOn:
+    id: catalog.filter.all
+- assertVisible:
+    id: catalog.row.WO-0002
+- tapOn:
+    id: catalog.search
+- eraseText: 9
+- inputText: Denver Smith
+- pressKey: Enter
+- assertVisible:
+    id: catalog.row.WO-0002
+- assertNotVisible:
+    id: catalog.row.WO-0001
+- tapOn:
+    id: catalog.row.WO-0002
+- assertVisible:
+    id: catalog.detail
+- assertVisible: Boiler repair
+- assertVisible: 88 Colfax Avenue, Denver
+- tapOn:
+    id: catalog.back
+- assertVisible:
+    id: catalog.search
+- assertVisible:
+    id: catalog.row.WO-0002
+- tapOn:
+    id: catalog.search
+- eraseText: 12
+- inputText: Jose Garcia
+- pressKey: Enter
+- assertVisible:
+    id: catalog.row.WO-0003
+- tapOn:
+    id: catalog.search
+- eraseText: 11
+- inputText: john
+- eraseText: 4
+- inputText: Denver
+- eraseText: 6
+- inputText: WO-0001
+- pressKey: Enter
+- assertVisible:
+    id: catalog.row.WO-0001
+- tapOn:
+    id: catalog.refresh.sync
+- assertVisible: 'Sync refresh published · 3,200 records · WO-0001 service: Winterization service'
+- tapOn:
+    id: catalog.search
+- eraseText: 7
+- inputText: Winterization service
+- pressKey: Enter
+- assertVisible:
+    id: catalog.row.WO-0001
+- assertVisible: Winterization service
+- tapOn:
+    id: catalog.refresh.async
+- extendedWaitUntil:
+    visible: 'Async snapshots settled · older published: false · latest published: true · WO-0001 service: Seasonal furnace tune-up'
+    timeout: 10000
+- tapOn:
+    id: catalog.search
+- eraseText: 21
+- inputText: Seasonal furnace tune-up
+- pressKey: Enter
+- assertVisible:
+    id: catalog.row.WO-0001
+- tapOn:
+    id: catalog.refresh.fail
+- extendedWaitUntil:
+    visible: 'Refresh rejected · Simulated customer data read failure · 3,200 published records retained'
+    timeout: 10000
+- tapOn:
+    id: catalog.search
+- eraseText: 24
+- inputText: WO-0001
+- pressKey: Enter
+- assertVisible:
+    id: catalog.row.WO-0001
+- takeScreenshot: orders-after-rollback
+- tapOn:
+    id: catalog.row.WO-0001
+- assertVisible:
+    id: catalog.detail
+- assertVisible: Seasonal furnace tune-up
+- tapOn:
+    id: catalog.back
+- assertVisible:
+    id: catalog.search
+- assertVisible:
+    id: catalog.row.WO-0001
+- tapOn:
+    id: screen-directory
+- tapOn:
+    id: screen-orders
+- assertVisible:
+    id: catalog.search
+- tapOn:
+    id: catalog.search
+- inputText: WO-0001
+- pressKey: Enter
+- assertVisible:
+    id: catalog.row.WO-0001
+- tapOn:
+    id: catalog.row.WO-0001
+- assertVisible:
+    id: catalog.detail
+- assertVisible: HVAC inspection
+- takeScreenshot: orders-restored-baseline
